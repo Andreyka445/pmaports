@@ -2,7 +2,7 @@
 pkgname=device-nothing-galaxian
 pkgdesc="Nothing Phone (3a) Lite"
 pkgver=1
-pkgrel=2
+pkgrel=3
 url="https://postmarketos.org"
 license="MIT"
 arch="aarch64"
@@ -74,6 +74,12 @@ systemd() {
 	install -d "$subpkgdir/usr/lib/systemd/system/multi-user.target.wants"
 	ln -sf ../galaxian-hw.service \
 		"$subpkgdir/usr/lib/systemd/system/multi-user.target.wants/galaxian-hw.service"
+	install -Dm644 "$srcdir/pulseaudio.service" "$subpkgdir/usr/lib/systemd/user/pulseaudio.service"
+	install -d "$subpkgdir/usr/lib/systemd/user/default.target.wants"
+	ln -sf ../pulseaudio.service "$subpkgdir/usr/lib/systemd/user/default.target.wants/pulseaudio.service"
+	install -d "$subpkgdir/etc/systemd/user"
+	ln -sf /dev/null "$subpkgdir/etc/systemd/user/plasma-gmenudbusmenuproxy.service"
+	ln -sf /dev/null "$subpkgdir/etc/systemd/user/plasma-xembedsniproxy.service"
 }
 
 openrc() {
@@ -95,7 +101,7 @@ bd2603064eb10f802ba35b84f9095e8b0dc1e1952c4be9c204e85aa1f7207bd8733934bbd791505f
 709eee72f183fcfcb3ba839d8f5d4d8cb3c014b339df80f8e91c2bcdcb47d7769b25e51131c37c638338244bdc4d4da13ba210a15417c92a51d48c1c1c9ac208  50-galaxian-alsa.conf
 30d63c66cc35fb5b8f20019a6a8b2ea5006dba1e43f01c840d07f89f2b2a36003408286bcfcca6b37d15c5cb028840bfa9ba34320bec28e89636d91c6566b347  10-galaxian-pulse.conf
 a06649c4fbc07c0c42b85bcae91a4d53a8a7aed989be4c7b7d0a3569d3ca5074105d9eda31453e2b9446b434441cada91fe8c80978059d9b357b1caa1e4f3954  10-galaxian.pa
-95b2e3fd651a209b955aecc1a689c7c2d4a296b715c8b005904377d7d2b1b9d0994ab5fb64601f778e9e2b9d8e8a03d78c488c450322b7438facd2b5d9df133a  galaxian-hw-init
+2ae68a0a903730997e861502efa4cf0974368b0e750302d969713989ec3a43fe1ea09635430d7c04ae1dba064b6d515797b965ec9760c805da539433f6b493a5  galaxian-hw-init
 3bb8d52a9af3d94d66cf4d5ae6207dbe2afb948d767675cf37bf5387a9e9d0628f254310dbca2122cdc755c420054884371f0069ad4df1d624d9c5f019d4b82e  galaxian-hw.service
 c02765f252b4f8d0330e0e64811d3c0e88cc8a875dbbc46f6944d4c02c9a72a180709d772b5e1a7fa358b375bacee94dc34a72e0d4f6a5ed798341af73552859  galaxian-hw.initd
 c469d63be6b31df7e5b40a54528780bcce0c25cb7743aa45b70cc746ad6563ce8db09f69bc7598c4c23e7ac7a1cf34f9291c332ed04059935f633fceb05587f3  set_bt_addr
