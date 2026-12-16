@@ -1,0 +1,30 @@
+# Reference: <https://nura.eco/devicepkg>
+maintainer="Henrik Grimler <henrik@grimler.se>"
+pkgname=device-samsung-chagallwifi
+pkgdesc="Samsung Galaxy Tab S 10.5"
+pkgver=8
+pkgrel=0
+url="https://nura.eco"
+license="MIT"
+arch="armv7"
+options="!check !archcheck"
+depends="
+	firmware-samsung-chagall
+	linux-postmarketos-exynos5
+	mkbootimg
+	postmarketos-base
+"
+makedepends="devicepkg-dev"
+source="deviceinfo"
+
+build() {
+	devicepkg_build $startdir $pkgname
+}
+
+package() {
+	devicepkg_package $startdir $pkgname
+}
+
+sha512sums="
+e3e18a3c202a4a169cf11e886bb02694394395ddb9964a59cefa2055d68d4a53897feb6b05512a27116e211c3a378a01b58adbf5dd4242b01b4ab52550e50801  deviceinfo
+"

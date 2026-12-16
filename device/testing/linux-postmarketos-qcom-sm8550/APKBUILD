@@ -1,0 +1,78 @@
+maintainer="Federico Amedeo Izzo <federico@izzo.pro>"
+pkgname=linux-postmarketos-qcom-sm8550
+pkgver=7.3.6
+pkgrel=0
+_commit="dad79b2aad08bfda4c18be5e1252d493ca58c5f7"
+pkgdesc="Mainline kernel fork for SM8550 devices"
+arch="aarch64"
+_carch="arm64"
+url="https://github.com/ianchb/sm8550-mainline"
+license="GPL-2.0-only"
+options="!strip !check !tracedeps
+	pmb:cross-native
+	pmb:kconfigcheck-community
+	pmb:kconfigcheck-nftables
+"
+makedepends="
+	bison
+	clang
+	elfutils-dev
+	findutils
+	flex
+	linux-headers
+	lld
+	llvm
+	openssl-dev
+	pahole
+	perl
+	postmarketos-installkernel
+	python3
+	rust
+	rust-bindgen
+	rust-src
+	rustfmt
+	zstd
+"
+
+source="$pkgname-$_commit.tar.gz::https://github.com/ianchb/sm8550-mainline/archive/$_commit.tar.gz
+	config-${pkgname#linux-}.$arch
+"
+builddir="$srcdir/sm8550-mainline-$_commit"
+
+# Used internally by pmbootstrap. Don't touch.
+# TODO: Remove once minimum default pmbootstrap version supports
+# kernel packages without '_flavor' and '_config'.
+_config="config-${pkgname#linux-}.$arch"
+_flavor="${pkgname#linux-}"
+
+prepare() {
+	default_prepare
+	cp "$srcdir"/config-"${pkgname#linux-}"."$arch" .config
+}
+
+build() {
+	unset LDFLAGS
+	make ARCH="$_carch" LLVM=1 \
+		KBUILD_BUILD_VERSION="$((pkgrel + 1 ))-${pkgname#linux-}"
+}
+
+package() {
+	mkdir -p "$pkgdir"/boot
+
+	make zinstall modules_install dtbs_install \
+		ARCH="$_carch" \
+		LLVM=1 \
+		INSTALL_PATH="$pkgdir"/boot/ \
+		INSTALL_MOD_PATH="$pkgdir"/usr \
+		INSTALL_MOD_STRIP=1 \
+		INSTALL_DTBS_PATH="$pkgdir"/boot/dtbs
+	rm "$pkgdir"/usr/lib/modules/*/build
+
+	install -Dm644 "$builddir"/include/config/kernel.release \
+		-t "$pkgdir"/usr/share/kernel/${pkgname#linux-}/
+}
+
+sha512sums="
+609eb284f05f6b79e223d4b13856e63520ee623db85a08d7c0b93d922e50b3828481a973cbc02a539b12f7250e2255d4c0c86651f337f4208d2b3ab0364a41fc  linux-postmarketos-qcom-sm8550-dad79b2aad08bfda4c18be5e1252d493ca58c5f7.tar.gz
+ded2de6075f3d8119cfb55cf35d78c112343ea075cd6807cf507ec23f81a06c90f3435c4dfe57ab2c5e8b9784562d7a1118eb87180ab11c782f0f668e76ca89c  config-postmarketos-qcom-sm8550.aarch64
+"

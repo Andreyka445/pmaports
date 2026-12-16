@@ -1,0 +1,152 @@
+maintainer="Adam Thiede <me@adamthiede.com>"
+pkgname=device-sqfmi-beepy
+pkgdesc="SQFMI Beepy"
+pkgver=9
+pkgrel=0
+
+_kbdmodname=beepy-kbd
+_kbdmodver=2.11
+_kbdcommit="e65472734decd59450e2448d1218c4f69babcea8"
+
+_dispmodname=sharp-drm
+_dispmodver=1.7
+_dispcommit="98c43928e3110fe0db90003c6dc5727bf4cae082"
+
+_overlaycommit="910b9f59c2bbe5e7f33725370ceff0a4c18777af"
+
+url="https://postmarketos.org"
+license="MIT"
+arch="aarch64"
+options="!check !archcheck"
+install="$pkgname.post-install $pkgname.post-upgrade $pkgname-openrc.post-install $pkgname-modules.post-install"
+depends="
+	postmarketos-base
+	raspberrypi-bootloader
+	linux-rpi
+	kbd
+	dtc
+"
+makedepends="dtc devicepkg-dev libdrm-dev"
+source="
+	deviceinfo
+	kernel-cmdline.conf
+	modules-initfs
+	usercfg.txt
+	$pkgname-$_kbdcommit.tar.gz::https://github.com/ardangelo/beepberry-keyboard-driver/archive/$_kbdcommit.tar.gz
+	$pkgname-$_overlaycommit.tar.gz::https://github.com/ardangelo/beepy-symbol-overlay/archive/$_overlaycommit.tar.gz
+	$pkgname-$_dispcommit.tar.gz::https://github.com/ardangelo/sharp-drm-driver/archive/$_dispcommit.tar.gz
+	keyboard-driver.patch
+	symbol-overlay.patch
+	sharp-drm-warnings.patch
+"
+subpackages="$pkgname-overlay $pkgname-modules $pkgname-openrc"
+
+builddir="$srcdir"
+
+# define working directories for different components
+_dispdir="$srcdir/sharp-drm-driver"
+_kbddir="$srcdir/beepberry-keyboard-driver"
+_overlaydir="$srcdir/beepy-symbol-overlay"
+
+prepare() {
+	# rename directories to generic name for patches to apply
+	mv "$srcdir"/sharp-drm-driver-$_dispcommit $_dispdir
+	mv "$srcdir/beepy-symbol-overlay-$_overlaycommit" $_overlaydir
+	mv "$srcdir/beepberry-keyboard-driver-$_kbdcommit" $_kbddir
+
+	default_prepare
+
+	# setting KERNELRELEASE in akmbuild to ensure newest kernel is always used for building the module
+	# add an akmbuild to display driver
+	cat >$_dispdir/AKMBUILD <<-EOF
+	modname=$_dispmodname
+	modver=$_dispmodver
+	built_modules=$_dispmodname.ko
+
+	build() {
+		KERNELRELEASE=\$(find /usr/lib/modules -type d -iname '*-rpi' -mindepth 1 -maxdepth 1 -exec basename {} \;|sort|tail -n1) make
+	}
+	EOF
+
+	# add an akmbuild to keyboard driver
+	cat >$_kbddir/AKMBUILD <<-EOF
+	modname=$_kbdmodname
+	modver=$_kbdmodver
+	built_modules=$_kbdmodname.ko
+
+	build() {
+		KERNELRELEASE=\$(find /usr/lib/modules -type d -iname '*-rpi' -mindepth 1 -maxdepth 1 -exec basename {} \;|sort|tail -n1) make
+	}
+	EOF
+}
+
+build() {
+	devicepkg_build $startdir $pkgname
+
+	# compile dtbo for display
+	cd $_dispdir
+	dtc -@ -I dts -O dtb -W no-unit_address_vs_reg -o sharp-drm.dtbo sharp-drm.dts
+
+	# compile dtbo for keyboard
+	cd $_kbddir
+	dtc -@ -I dts -O dtb -W no-unit_address_vs_reg -o beepy-kbd.dtbo beepy-kbd.dts
+
+	# build keyboard symbol overlay binary
+	cd $_overlaydir
+	make symbol-overlay
+}
+
+package() {
+	devicepkg_package $startdir $pkgname
+	install -Dm644 "$srcdir"/usercfg.txt "$pkgdir"/boot/usercfg.txt
+
+	# install keyboard files
+	install -Dm644 "$_kbddir"/beepy-kbd.map "$pkgdir"/usr/share/kbd/keymaps/beepy-kbd.map
+	install -Dm644 "$_kbddir"/beepy-kbd.dtbo "$pkgdir"/boot/overlays/beepy-kbd.dtbo
+
+	local kbddestdir="$pkgdir/usr/src/$_kbdmodname"
+	install -Dm644 -t "$kbddestdir" $_kbddir/AKMBUILD $_kbddir/Makefile
+	cp -r "$_kbddir"/src "$_kbddir"/beepy-kbd.dts "$kbddestdir"
+
+	# install display files
+	install -Dm755 "$_dispdir"/monoset "$pkgdir"/usr/bin/monoset
+	install -Dm644 "$_dispdir"/sharp-drm.dtbo "$pkgdir"/boot/overlays/sharp-drm.dtbo
+
+	local dispdestdir="$pkgdir/usr/src/$_dispmodname"
+	install -Dm644 -t "$dispdestdir" $_dispdir/AKMBUILD $_dispdir/Makefile
+	cp -r $_dispdir/src $_dispdir/sharp-drm.dts "$dispdestdir"
+
+	# install symbol-overlay
+	install -Dm755 $_overlaydir/symbol-overlay "$pkgdir"/usr/bin/symbol-overlay
+}
+
+modules() {
+	install_if="$pkgname=$pkgver-r$pkgrel"
+	depends="linux-rpi-dev akms build-base"
+
+	amove boot/overlays
+	amove usr/src
+}
+
+overlay() {
+	install_if="$pkgname=$pkgver-r$pkgrel"
+	amove usr/bin/symbol-overlay
+}
+
+openrc() {
+	install_if="$pkgname=$pkgver-r$pkgrel openrc"
+	mkdir -p "$subpkgdir"
+}
+
+sha512sums="
+4487836d288e8d0d27383f2dc458cb7831c90950491cc6493ebc149a3e56b14ebd8fbf51b180ff1343c1b5d309e0dbc044099a69085d0213109aabc5fefe2931  deviceinfo
+8074edca423726da1903595992bae9e5fa0dd5aa180d7865e9f9aef786d24da394c8bfdda09e788d2f95718b95924c7b302c5ff6938e7e831c3d37ac06d03d56  kernel-cmdline.conf
+3ab0bad9c7f38369457c5896fab2533049a2ad6ddb7cec8e7df3b2ac7f3751bd54dc275da8a7c0eedd7e7aafa79a766cac93750375eed4cb3e8c36612a649a39  modules-initfs
+2b387eeb9afddef25a9bb757ec4481c446e213cd1da88291c5b0af0e631bc0bd224588fe6cecb79620bc58820eefa37d0a234ed1b417af2946af48d8f3254d38  usercfg.txt
+d3060bcbca3e90aa26c8a8d6772d8b07116e0cc4f0ae97d44d896434510493367966f23bb86d82f9719723b3bc7ee6b7a9e4b93b5185822b32ffaf4ee0411813  device-sqfmi-beepy-e65472734decd59450e2448d1218c4f69babcea8.tar.gz
+442703affd913e0bdbbfe5d5eedd49a8b743832702a6fb8e96d49530dd172a7bcdbc36d908b93c61cb455824c85be8ffaa2c67506ae72827e874129f0ba6f912  device-sqfmi-beepy-910b9f59c2bbe5e7f33725370ceff0a4c18777af.tar.gz
+e04f5abcac0399a6cdc0c1eaddac31c5541cb72eac6b00cae4595a88bad6742e0d7c391a1b9f6b553a96b3cbdaad5a740de6f5a3845985507c994a3bdeaa7e1b  device-sqfmi-beepy-98c43928e3110fe0db90003c6dc5727bf4cae082.tar.gz
+2ae7c76ce4ad46752d64b0a63c3855f9b429bc5c0c06115832b9683f5b02e2ecc344c595bc05aa70ca0019a773d2144334695b6a5680835bf63b58ac10fc0a00  keyboard-driver.patch
+e503efb35d24b260560122ea167bd3866f6c41dbcfb5db010adbde4153d9531307d0c2552adac1b6bcc770cf80e0be6162c55c942364ff8fdb325baeb201ad07  symbol-overlay.patch
+817ca7fae650b406f239d1c5807fa7402e9aa7fb7d570f45c60969f8d84b02e746e4b3a581d27cde340a0af703782a67bd7cd79c9822a7103306d0b8aa9b2b90  sharp-drm-warnings.patch
+"

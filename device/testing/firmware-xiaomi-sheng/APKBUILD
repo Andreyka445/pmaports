@@ -1,0 +1,44 @@
+maintainer="Federico Amedeo Izzo <federico@izzo.pro>"
+pkgname=firmware-xiaomi-sheng
+pkgver=20260317
+pkgrel=0
+_commit="053da477a5c338ac28d7c1c869e8c3ff7ca24d11"
+_hexagonfs_commit="199754bb37ae6d4706bd8d4b23e9e6fec2d959cc"
+pkgdesc="Firmware for Xiaomi Mi Pad 6s Pro 12.4"
+url="https://github.com/ianchb/sheng-firmware"
+arch="aarch64"
+license="proprietary"
+options="!check !strip !archcheck !tracedeps pmb:cross-native"
+source="
+	$pkgname-$_commit.tar.gz::https://github.com/ianchb/sheng-firmware/archive/$_commit.tar.gz
+	hexagonfs-$_hexagonfs_commit.tar.gz::https://github.com/alghiffaryfa19/sheng-sensors-file/archive/$_hexagonfs_commit.tar.gz
+	30-gpu-firmware.files
+"
+depends="
+	linux-firmware-ath12k
+	linux-firmware-qcom
+	linux-firmware-qca
+	"
+builddir="$srcdir"/sheng-firmware-"$_commit"
+_hexagonfs_dir="$srcdir"/sheng-sensors-file-"$_hexagonfs_commit"
+
+package() {
+	install -d "$pkgdir"/usr/lib/firmware
+
+	find . -type d -exec install -d "$pkgdir"/usr/lib/firmware/{} \;
+
+	find . -type f -exec install -Dm644 {} "$pkgdir"/usr/lib/firmware/{} \;
+
+	install -Dm644 "$srcdir"/30-gpu-firmware.files \
+		-t "$pkgdir"/usr/share/mkinitfs/files
+
+	install -d "$pkgdir"/usr/share
+
+	cp -r "$_hexagonfs_dir"/usr/share/qcom "$pkgdir"/usr/share
+}
+
+sha512sums="
+a99e18832c969651ac9fa5236a5f2fb75d2ebc1c85026121febe42823c7802479ab1f78f5ddecbe19553cc32d4a4cea694c105905afb2bd56e42092934eecdea  firmware-xiaomi-sheng-053da477a5c338ac28d7c1c869e8c3ff7ca24d11.tar.gz
+fdd19011be40c14a7f79e3e3714bf5a9747db899f57358bac39848a9af96305588e61b5066e2d4bc76d36d6def7b5656255f57bc3be27798fa375123c0e49fa3  hexagonfs-199754bb37ae6d4706bd8d4b23e9e6fec2d959cc.tar.gz
+3664e9b3f60760342dd3bb80a04ab359eb78424adf3a5640480fef3cef21741cebf0d0d495c29cab41d961a88b02e920460c5374ec5ff16ad7b4f81670011458  30-gpu-firmware.files
+"

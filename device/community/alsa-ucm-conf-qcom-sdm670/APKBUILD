@@ -1,0 +1,22 @@
+maintainer="Richard Acayan <mailingradian@gmail.com>"
+pkgname=alsa-ucm-conf-qcom-sdm670
+pkgver=1.2.9_git20261201
+pkgrel=0
+pkgdesc="ALSA UCM configuration for SDM670 devices"
+url="https://gitlab.com/sdm670-mainline/alsa-ucm-conf"
+arch="aarch64"
+license="BSD-3-Clause"
+provides="alsa-ucm-conf=0.${pkgver%_*}-r$pkgrel" # versioned provides need to be below default version
+_commit="1bc42b6e878b4ad807fa60f3a5da13d4801f6346"
+source="https://gitlab.com/sdm670-mainline/alsa-ucm-conf/-/archive/$_commit/alsa-ucm-conf-$_commit.tar.gz"
+options="!check"
+
+package() {
+	# install audio config files
+	mkdir -p "$pkgdir"/usr/share/alsa/ucm2
+	cp -r "$srcdir/alsa-ucm-conf-$_commit"/ucm2 "$pkgdir"/usr/share/alsa/
+}
+
+sha512sums="
+3201d7aa211cbe089212ab88f7b5118f5635bb3859ae07d934a3cb7b530712b57ceb7845118bd85adfce7cae9b056ab5b804c58a9d0ad31d2f8652828271bb30  alsa-ucm-conf-1bc42b6e878b4ad807fa60f3a5da13d4801f6346.tar.gz
+"

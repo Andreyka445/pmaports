@@ -1,0 +1,77 @@
+maintainer="Pablo Correa Gomez <pabloyoyoista@postmarketos.org>"
+pkgname=postmarketos-test
+pkgver=3
+pkgrel=0
+pkgdesc="Common test utilities for postmarketOS"
+url="https://postmarketos.org"
+arch="noarch"
+license="GPL-3.0-or-later"
+depends="devicepkg-utils"
+# The _test split function will take files and prepare them for running
+# in the initramfs test for postmarketos-mkinitfs-hook-ci. The function
+# will match the suffix of the subpackage name and:
+# * sources with -files.files as mkinitfs include files
+# * sources with -test.sh as files to be executed in initramfs tests
+source="
+	00-bootrr-files.files
+	00-bootrr-test.sh
+	30-unl0kr-test.sh
+	90-suspend-test.sh
+"
+options="!check"
+
+# Tests that are common to all devices
+# TODO: more tests
+# maybe test cpu frequency scaling, thermals under load, etc.
+subpackages="
+	$pkgname-bootrr
+	$pkgname-suspend:_test
+	$pkgname-shell
+	$pkgname-unl0kr
+"
+
+package() {
+	mkdir -p $pkgdir
+}
+
+_test() {
+	# no install_if here, these tests are generic but should be enabled
+	# on a per-device basis. Depend on the relevant test in your devices
+	# pmtest subpackage
+	_testname=${subpkgname#postmarketos-test-}
+
+	_script="$srcdir"/*"$_testname"-test.sh
+	_files="$srcdir"/*"$_testname"-files.files
+
+	if [ -f $_script ]; then
+		install -Dm755 $_script \
+			-t "$subpkgdir"/usr/libexec/pmos-tests-initramfs/
+	fi
+	if [ -f $_files ]; then
+		install -Dm644 $_files \
+			-t "$subpkgdir"/usr/share/mkinitfs/files/
+	fi
+}
+
+bootrr() {
+	depends="bootrr"
+	_test
+}
+
+# Installs a "test" which just runs a shell on the console for debugging
+shell() {
+	mkdir -p "$subpkgdir"/usr/libexec/pmos-tests-initramfs
+	echo -e "#!/bin/sh\n\nexec sh" > "$subpkgdir"/usr/libexec/pmos-tests-initramfs/99-sh
+	chmod +x "$subpkgdir"/usr/libexec/pmos-tests-initramfs/99-sh
+}
+
+unl0kr() {
+	depends="unl0kr"
+	_test
+}
+sha512sums="
+03bea177e69c6f68976aa766918c9b662601671bb4a1336299f9cff7ed0d3e8d1accf8622c4f152aa78c00a97f46cecfa150ca59b633a76d8b25a85cfa87ce68  00-bootrr-files.files
+67824bca2c341f2c6e933cd37ce8c57977e1992ab57eb9593dc0e8e1ae453baa786f3574e99f4135c9cdd8d890c3af326e3aecfc86f8f43706f2bd877dfa8bfa  00-bootrr-test.sh
+b02efde0a91c8e035763a8bd6752e178a1f45e062fca7598db88cb0b459ca128e920e4ce75f4ad14e57444fcbc4324ceb48adf146e54bb189a782d7ee7b124ff  30-unl0kr-test.sh
+23b3cbcd7cf6bf9ec7496eaceb0e7198eb96e22a0fe904019fda6b67c951de545e2654b96d8ce7b825c0a5e030be08485a420869868e6780c6a7ae29ca8bc23f  90-suspend-test.sh
+"

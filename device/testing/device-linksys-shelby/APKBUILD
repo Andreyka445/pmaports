@@ -1,0 +1,31 @@
+# Reference: <https://nura.eco/devicepkg>
+maintainer="exkc <exkc@exkc.moe>"
+pkgname=device-linksys-shelby
+pkgdesc="Linksys WRT1900ACS/WRT1900ACS V2"
+pkgver=2
+pkgrel=0
+url="https://nura.eco"
+license="MIT"
+arch="armv7"
+options="!check !archcheck"
+depends="
+	linux-nura-marvell
+	postmarketos-base
+	u-boot-tools
+"
+makedepends="devicepkg-dev"
+source="
+	deviceinfo
+"
+
+build() {
+	devicepkg_build $startdir $pkgname
+}
+
+package() {
+	devicepkg_package $startdir $pkgname
+}
+
+sha512sums="
+fb222aa02c3933da3b374310393f1e45944ed787c7aeea14aa7efddf0d63fd0b0368a2f65b47ce21c511bc7d0eb26f1500f25a01bcfe430240442ee1c02af543  deviceinfo
+"

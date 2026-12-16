@@ -1,0 +1,31 @@
+maintainer="Alexey Minnekhanov <alexeymin@minlexx.ru>"
+pkgname=firmware-sony-ninges
+pkgver=3
+pkgrel=0
+pkgdesc="Firmware for Sony Xperia XA2/Plus/Ultra & 10/10 Plus"
+url="postmarketos.org"
+arch="aarch64"
+license="BSD-3-Clause"
+options="!check !archcheck !strip !tracedeps pmb:cross-native"
+depends="
+	firmware-qcom-adreno-a530
+	linux-firmware-qca
+	rsync
+"
+subpackages="$pkgname-openrc"
+source="copy-firmware.initd"
+
+package() {
+	mkdir -p "$pkgdir"
+}
+
+openrc() {
+	install_if="$pkgname=$pkgver-r$pkgrel openrc"
+	install="$subpkgname.post-install"
+
+	install -Dm755 "$srcdir/copy-firmware.initd" "$subpkgdir/etc/init.d/copy-firmware"
+}
+
+sha512sums="
+dab4e087bc5557ef0a420dd3171733f5bc3cb829d3a2cb46142c24071dae7721eb8777cf1fab17f1bffcc30bd364d5b614c60499283d27766f1a257782559fcc  copy-firmware.initd
+"

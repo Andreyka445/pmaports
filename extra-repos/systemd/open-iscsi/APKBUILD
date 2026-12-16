@@ -1,0 +1,51 @@
+# Forked from Alpine for providing a version with systemd
+maintainer="Robert Eckelmann <longnoserob@postmarketos.org>"
+pkgname=open-iscsi
+_pkgver=2.1.13
+pkgver=9999$_pkgver
+pkgrel=0
+pkgdesc="High performance, transport independent, multi-platform iSCSI initiator"
+url="https://www.open-iscsi.com/"
+arch="all"
+license="GPL-2.0-only"
+makedepends="cmake kmod-dev libmount linux-headers openssl-dev>3
+	open-isns-dev util-linux-dev meson bash perl systemd-dev"
+depends="systemd-libs"
+options="!check"
+subpackages="$pkgname-dev $pkgname-libs $pkgname-doc $pkgname-systemd $pkgname-udev"
+install="$pkgname.post-install"
+source="$pkgname-$_pkgver.tar.gz::https://github.com/open-iscsi/open-iscsi/archive/$_pkgver.tar.gz
+	iscsid.conf
+	dont-use-lib64.patch
+	remove-werror.patch
+	0001-Convert-shell-scripts-to-POSIX-sh.patch
+	"
+builddir="$srcdir/open-iscsi-$_pkgver"
+
+build() {
+	# musl doesn't have glob_onlydir but by spec it's also not guaranteed to return only dirs anyway
+	CFLAGS="$CFLAGS -DGLOB_ONLYDIR=0" \
+	abuild-meson \
+		-Db_lto=true \
+		-Drulesdir="/usr/lib/udev/rules.d" \
+		. output
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+	install -Dm644 "$srcdir"/iscsid.conf "$pkgdir"/etc/iscsi/iscsid.conf
+	rm "$pkgdir"/etc/iscsi/initiatorname.iscsi
+}
+
+sha512sums="
+58426b50564863cb247016878abf845e86a1a5aabfa723f9cd8d9f49b5f575ce5259f12bd97232c645b795209b70903d857d71bdac2ffc0d33d8bfbc8127ea74  open-iscsi-2.1.13.tar.gz
+4cc7c1923047616d908806aab96d468cb7b99ff9f8a9e02a039866b66db4ae856bd9f414854712d8a57c21614674f4468736bce26a4199c2ff054a165bca26e0  iscsid.conf
+86a9c4be4abd34821f156f9df586c530dc2b0efc96e961cb15fd22846856cc1e76aae85806e8d0eb9f3d3e3acd7f73fe8d2a1de8944903b503e256e6a99bb2dd  dont-use-lib64.patch
+d99ef789d1aab1e7ba81e3f2b334a9518f1174cd53b4600bfd7e866973cdfa87664b2161c994ae7c35526a7d9165e0e2b3036f7dacc139b90fa3d0a90b6f6599  remove-werror.patch
+100e59b3ceb98cdabad9d5ef2e574af545d81222af71774c822218bd30ced9196d2a7e84900e29684219fcbeb0fedb14ebf9c0038419be2c53d664f39be38c8b  0001-Convert-shell-scripts-to-POSIX-sh.patch
+"

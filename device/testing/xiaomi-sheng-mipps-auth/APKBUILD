@@ -1,0 +1,33 @@
+maintainer="Federico Amedeo Izzo <federico@izzo.pro>"
+pkgname=xiaomi-sheng-mipps-auth
+pkgver=0.21
+pkgrel=0
+_commit=9176efbdf276b874fc0a97912a914449a88155fb
+pkgdesc="Automatic Xiaomi MiPPS charger authentication for sheng"
+arch="aarch64"
+url="https://github.com/ianchb/xiaomi-mipps-auth"
+license="GPL-2.0-only"
+options="!check"
+makedepends="
+	clang
+	glib-dev
+	linux-headers
+	python3-dev
+	util-linux
+"
+subpackages="$pkgname-systemd"
+source="https://github.com/ianchb/xiaomi-mipps-auth/archive/$_commit.tar.gz"
+builddir="$srcdir/xiaomi-mipps-auth-$_commit"
+
+package() {
+	install -Dm755 xiaomi-mipps-auth \
+		-t "$pkgdir"/usr/libexec/
+	install -Dm644 xiaomi-mipps-auth.service \
+		-t "$pkgdir"/usr/lib/systemd/system/
+	install -Dm644 90-xiaomi-mipps-auth.rules \
+		-t "$pkgdir"/usr/lib/udev/rules.d/
+}
+
+sha512sums="
+cf79a7c6cf6064467ae653a3e88035f6d5c5aa75cc4fac2548f91ae4d6ffc39c6430f70babbc7af3c9ebb63c8d0d27bb815f6ecaf277a8f138bf120db81a284e  9176efbdf276b874fc0a97912a914449a88155fb.tar.gz
+"

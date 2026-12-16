@@ -1,0 +1,43 @@
+# Reference: <https://postmarketos.org/devicepkg>
+# Co-Maintainer: Alicja Michalska <ellyqw@mainlining.org>
+# Co-Maintainer: Ingo Reitz <9l@9lo.re>
+maintainer="Adam Thiede <me@adamthiede.com>"
+pkgname=device-google-oak
+pkgdesc="Google Oak Chromebooks"
+pkgver=14
+pkgrel=0
+url="https://postmarketos.org"
+license="MIT"
+arch="aarch64"
+options="!check !archcheck"
+depends="
+	alsa-utils
+	depthcharge-tools
+	firmware-powervr-gx6250
+	linux-firmware-mediatek
+	linux-firmware-mrvl
+	linux-nura-mediatek-mt81
+	mesa-vulkan-imagination
+	postmarketos-base
+	postmarketos-cros-common
+"
+makedepends="devicepkg-dev"
+source="deviceinfo kernel-cmdline.conf modules-initfs"
+
+# provides and replaces to switch old installations to this package
+provides="google-elm=$pkgver-r$pkgrel google-hana=$pkgver-r$pkgrel"
+replaces="google-elm google-hana"
+
+build() {
+	devicepkg_build $startdir $pkgname
+}
+
+package() {
+	devicepkg_package $startdir $pkgname
+}
+
+sha512sums="
+cab64e21c7710d875cac4ed459a7c6ca8547d7234704e8cb80e875a5cfc65cab6cac00be0c3d9b9300e96f9a45c1b315896708b488024dcffc7cb42c850127e0  deviceinfo
+09dfc86138379250bc72b3395a4a94257da81d359cb210ee871cfa8efe6450ca3bbd95a134f365bc509bebcde5e882433805d9b265bdd8df12fd85c86491d66f  kernel-cmdline.conf
+8264f69b30b30fb8fffdca67c229bb7f99055874d6c8de9ce42aa5108c2e35e86f57812bd31cb9f4d81098c78a7009e4c8ccdad198d8f1fe1799551031e2e89a  modules-initfs
+"

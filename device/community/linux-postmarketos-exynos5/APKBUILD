@@ -1,0 +1,84 @@
+# Kernel config based on: arch/arm/configs/exynos_defconfig
+# and Hardkernel's odroidxu4_defconfig
+maintainer="Henrik Grimler <henrik@grimler.se>"
+pkgname=linux-postmarketos-exynos5
+pkgver=6.18.63
+pkgrel=0
+pkgdesc="Mainline kernel fork for Samsung Exynos5 devices"
+arch="armv7"
+_carch="arm"
+_flavor="${pkgname#linux-}"
+url="https://gitlab.com/exynos5-mainline/linux"
+license="GPL-2.0-only"
+# To keep boot.img small the following options are deliberately not
+# enabled in the kernel config:
+#  - MODULE_COMPRESS_ZSTD
+#  - DEBUG_INFO_BTF
+#  - DEBUG_INFO_BTF_MODULES
+#  - DEBUG_INFO_DWARF5
+# and bpf has been left out of CONFIG_LSM.
+options="!strip !check !tracedeps
+	pmb:cross-native
+	pmb:kconfigcheck-community
+"
+makedepends="
+	bison
+	clang
+	elfutils-dev
+	findutils
+	flex
+	linux-headers
+	lld
+	llvm
+	openssl-dev
+	pahole
+	perl
+	postmarketos-installkernel
+	python3
+	xz
+	zstd
+"
+
+# Source
+_config="config-$_flavor.$arch"
+case $pkgver in
+	*.*.*)	_kernver=${pkgver%.0};;
+	*.*)	_kernver=$pkgver;;
+esac
+_tag="v${pkgver//_/-}-exynos5-lts"
+source="
+	$pkgname-$_tag.tar.bz2::$url/-/archive/$_tag/linux-$_tag.tar.bz2
+	$_config
+"
+builddir="$srcdir/linux-$_tag"
+
+prepare() {
+	default_prepare
+	cp "$srcdir/config-$_flavor.$CARCH" .config
+}
+
+build() {
+	unset LDFLAGS
+	make ARCH="$_carch" LLVM=1 \
+		KBUILD_BUILD_VERSION="$((pkgrel + 1 ))-postmarketOS"
+}
+
+package() {
+	mkdir -p "$pkgdir"/boot
+	make zinstall modules_install dtbs_install \
+		ARCH="$_carch" \
+		LLVM=1 \
+		INSTALL_PATH="$pkgdir"/boot \
+		INSTALL_MOD_PATH="$pkgdir"/usr \
+		INSTALL_MOD_STRIP=1 \
+		INSTALL_DTBS_PATH="$pkgdir"/boot/dtbs
+	rm "$pkgdir"/usr/lib/modules/*/build
+
+	install -D "$builddir"/include/config/kernel.release \
+		"$pkgdir"/usr/share/kernel/$_flavor/kernel.release
+}
+
+sha512sums="
+0952012c1a034ce32082475c44948bfa3f286ac57af513a3f03861bf474fd1b8ce3542deff999b65121cc16d2713d2232ca02328ab263386942752b9d3949983  linux-postmarketos-exynos5-v6.18.63-exynos5-lts.tar.bz2
+425aac864914459f42ac0fc3a24fbb19c4c5da302ed60dba34a7732c798c772d17ce04a958fd0f3236e68577a0da077344fd7011c303a94b578853d986f33059  config-postmarketos-exynos5.armv7
+"

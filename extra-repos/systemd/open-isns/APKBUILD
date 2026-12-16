@@ -1,0 +1,38 @@
+# Forked from Alpine for providing a version with systemd
+maintainer="Robert Eckelmann <longnoserob@postmarketos.org>"
+pkgname=open-isns
+_pkgver=0.103
+pkgver=9999$_pkgver
+pkgrel=0
+pkgdesc="iSNS server and client for Linux"
+url="https://github.com/open-iscsi/open-isns"
+arch="all"
+license="LGPL-2.1-or-later"
+makedepends="meson openssl-dev>3 musl-dev"
+options="!check"
+subpackages="$pkgname-dev $pkgname-doc $pkgname-lib $pkgname-systemd"
+source="$pkgname-$_pkgver.tar.gz::https://github.com/open-iscsi/open-isns/archive/v$_pkgver.tar.gz
+	"
+builddir="$srcdir/open-isns-$_pkgver"
+
+
+build() {
+	abuild-meson \
+		-Dsecurity=enabled \
+		. output
+	meson compile -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+
+	mkdir -p "$pkgdir"/usr/lib/systemd/system
+}
+
+lib() {
+	amove usr/lib/lib*.so.*
+}
+
+sha512sums="
+219dd4f7e0a8459f5acaf2036fc737b90604cdcfe78b5492d50e4826744923afe35c9c331b3e39aa7c9bb5ebb2c378c464dced204d51da46e2b7474c6ca94057  open-isns-0.103.tar.gz
+"

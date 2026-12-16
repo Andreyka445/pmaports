@@ -1,0 +1,35 @@
+maintainer="Federico Amedeo Izzo <federico@izzo.pro>"
+pkgname=xiaomi-sheng-devauth
+pkgver=1.0
+pkgrel=0
+_commit=bac03b5bcfefa1467ebad490edd910a6cef8a207
+pkgdesc="Service used in pair with kernel driver to authenticate Xiaomi Keyboard"
+arch="aarch64"
+url="https://github.com/ianchb/sheng_devauth"
+license="BSD-3-Clause"
+makedepends="
+	clang
+	linux-headers
+"
+subpackages="$pkgname-systemd"
+source="
+	https://github.com/ianchb/sheng_devauth/archive/$_commit.zip
+	xiaomi-sheng-devauth.service
+"
+builddir="$srcdir/sheng_devauth-$_commit"
+
+build() {
+	make
+}
+
+package() {
+	install -Dm755 xiaomi_devauth \
+		-t $pkgdir/usr/bin/
+	install -Dm644 "$srcdir"/"$pkgname".service \
+		-t "$pkgdir"/usr/lib/systemd/system/
+}
+
+sha512sums="
+fc8d37f216ad14915ad0000e716467db806e3bbdae99ffc19cd705f89ab83dd3da580f67978943e8048c5f9bd27be5f6f16ef782168ec79a6f75a4df8aa1caa0  bac03b5bcfefa1467ebad490edd910a6cef8a207.zip
+9cc26db981620a17e728c33df9fd8e1a0fb063a7e07b943d8728ac11a5c6bac22abc760f5ada21b5623e7a503309163b7ee9f4701cebf052145a81ee69606219  xiaomi-sheng-devauth.service
+"

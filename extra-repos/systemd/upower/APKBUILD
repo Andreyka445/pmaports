@@ -1,0 +1,71 @@
+# Forked from Alpine for systemd support
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=upower
+_pkgver=1.91.5
+pkgver=9999$_pkgver
+pkgrel=0
+pkgdesc="Power Management Services"
+url="https://upower.freedesktop.org"
+# armhf: pmb#2618
+arch="all !armhf"
+license="GPL-2.0-or-later"
+makedepends="
+	docbook-xsl
+	glib-dev
+	gobject-introspection-dev
+	gtk-doc
+	libgudev-dev
+	libxslt
+	meson
+	udev-dev
+	polkit-dev
+	"
+checkdepends="
+	dbus
+	py3-dbus
+	py3-dbusmock
+	py3-gobject3
+	py3-packaging
+	umockdev-dev
+	"
+_repo_url="https://gitlab.freedesktop.org/upower/upower.git"
+subpackages="$pkgname-dev $pkgname-doc $pkgname-lang $pkgname-systemd $pkgname-zsh-completion"
+source="https://gitlab.freedesktop.org/upower/upower/-/archive/v$_pkgver/upower-v$_pkgver.tar.bz2
+	0001-fix-self-test-sleep-duration.patch
+	"
+builddir="$srcdir/$pkgname-v$_pkgver"
+
+options="$options !check !pmb:crossdirect" # failure on systemd, ignoring
+
+case "$CARCH" in
+x86)
+	# one test with 40.0 != 40.00000000
+	options="$options !check"
+	;;
+esac
+
+build() {
+	abuild-meson \
+		-Dudevhwdbdir=/usr/lib/udev/hwdb.d/ \
+		-Dudevrulesdir=/usr/lib/udev/rules.d \
+		-Dsystemdsystemunitdir=/usr/lib/systemd/system \
+		-Dman=true \
+		. output
+	meson compile -C output
+}
+
+check() {
+	meson test -t 5 --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+	# Delete integration tests and its support files.
+	rm -rf "$pkgdir/usr/libexec/upower/" \
+		"$pkgdir/usr/share/installed-tests/upower/upower-integration.test"
+}
+
+sha512sums="
+b6bc705db933c1f34ff77765df270d0bd8c4e0d25fff0d661937783785c1ab9a832d89e0118331e41cf6b3e0b26f87d97b1db4484fcc7086d2b0ebcbb31adf3d  upower-v1.91.5.tar.bz2
+ac9a2cd6da2792e129aa69318e0ef8dfd67bc8a8e3b241a4d308ba0398fc4796a7032889565ac45e315a540ab98bdad9dd5b8dddc57bf12c585875eed0efda8f  0001-fix-self-test-sleep-duration.patch
+"

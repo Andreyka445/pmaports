@@ -1,0 +1,24 @@
+maintainer="Federico Amedeo Izzo <federico@izzo.pro>"
+pkgname=xiaomi-sheng-charger-mode
+pkgver=0.20
+pkgrel=0
+_commit=0c00fcd2cb064f563f44babb345c1dffecf2ada2
+pkgdesc="Charger mode for Xiaomi Pad 6S Pro 12.4"
+arch="aarch64"
+url="https://github.com/ianchb/xiaomi-charger-mode"
+license="GPL-2.0-only"
+source="https://github.com/ianchb/xiaomi-charger-mode/archive/$_commit.zip"
+builddir="$srcdir/xiaomi-charger-mode-$_commit"
+# check: no tests
+options="!check"
+
+package() {
+	install -Dm 0755 xiaomi-charger-mode \
+		-t "$pkgdir"/usr/libexec/
+	install -Dm 0644 xiaomi-charger-mode.service \
+		-t "$pkgdir"/usr/lib/systemd/system/
+}
+
+sha512sums="
+cbe48cb39f67e87ba6f51d034a00f4c91f7dc2e9319cb4c3e06647bfd4b3070a5c9095cc5fb993c125663d45a25f81ddfed468e52fe165baeb547c623e9d8e21  0c00fcd2cb064f563f44babb345c1dffecf2ada2.zip
+"

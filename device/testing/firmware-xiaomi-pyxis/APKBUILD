@@ -1,0 +1,81 @@
+maintainer="Alicja Michalska <ellyqw@mainlining.org>"
+pkgname=firmware-xiaomi-pyxis
+pkgver=2026.12
+pkgrel=2
+_commit="f2e4f88708b9df12e830766a4554e9e9b246fab0"
+pkgdesc="Proprietary firmware blobs from stock firmware"
+url="https://github.com/ellyq/firmware-mainline-pyxis"
+arch="aarch64"
+license="proprietary"
+makedepends="zstd"
+source="https://github.com/ellyq/firmware-mainline-pyxis/archive/$_commit.tar.gz"
+builddir="$srcdir/firmware-mainline-pyxis-$_commit"
+options="
+	!archcheck
+	!check
+	!strip
+	!tracedeps
+	pmb:cross-native
+	textrels
+	"
+
+build() {
+	# Compress kernel-loaded DSP firmwares
+	zstd dsp_fw/a615_zap.mbn
+	zstd dsp_fw/adsp.mbn
+	zstd dsp_fw/cdsp.mbn
+	zstd dsp_fw/ipa_fws.mbn
+	zstd dsp_fw/mba.mbn
+	zstd dsp_fw/modem.mbn
+	zstd dsp_fw/qdsp6m.qdb
+	zstd dsp_fw/wlanmdsp.mbn
+	zstd dsp_fw/venus.mbn
+}
+
+package() {
+	# Remoteproc firmware
+	local _remoteproc_firmware="
+		dsp_fw/a615_zap.mbn.zst
+		dsp_fw/adsp.mbn.zst
+		calib_data/adspr.jsn
+		calib_data/adspua.jsn
+		dsp_fw/cdsp.mbn.zst
+		calib_data/cdspr.jsn
+		dsp_fw/ipa_fws.mbn.zst
+		dsp_fw/mba.mbn.zst
+		dsp_fw/modem.mbn.zst
+		calib_data/modemuw.jsn
+		calib_data/modemr.jsn
+		dsp_fw/qdsp6m.qdb
+		dsp_fw/wlanmdsp.mbn.zst
+		"
+	for fw in $_remoteproc_firmware; do
+		install -Dm644 "$fw" \
+			"$pkgdir"/usr/lib/firmware/qcom/sdm710/pyxis/"$(basename "$fw")"
+	done
+
+	# WiFi currently crashes upon successful init and powers-off the phone.
+	# Comment-out until we figure out why.
+	#mkdir -p "$pkgdir"/usr/lib/firmware/ath10k/WCN3990/hw1.0/
+	#install -Dm644 "$builddir"/calib_data/board-2.bin \
+	#	       "$pkgdir"/usr/lib/firmware/ath10k/WCN3990/hw1.0/board-2.bin
+
+	# Audio calibration, required for voice calls
+	install -Dm644 remoteproc/acdb/Forte/Forte_Global_cal.acdb \
+		"$pkgdir"/usr/lib/firmware/qcom/sdm710/pyxis/Global_cal.acdb
+
+	# Sensor registry (configuration files hexagonrpcd provides to remoteprocs)
+	mkdir -p "$pkgdir"/usr/share/qcom/sdm670/Xiaomi/pyxis/
+	cp -r remoteproc/acdb \
+		"$pkgdir"/usr/share/qcom/sdm670/Xiaomi/pyxis/
+	cp -r remoteproc/dsp \
+		"$pkgdir"/usr/share/qcom/sdm670/Xiaomi/pyxis/
+	cp -r remoteproc/sensors \
+		"$pkgdir"/usr/share/qcom/sdm670/Xiaomi/pyxis/
+	cp -r remoteproc/socinfo \
+		"$pkgdir"/usr/share/qcom/sdm670/Xiaomi/pyxis/
+}
+
+sha512sums="
+3d4fbc17800b4e0db259deac42e94cee1df8145bbabad2aefbc8955d90550e43a295099c7669c4c9c0a1ddf225234266fe9a96e079d81d2453c9f34f60783ed7  f2e4f88708b9df12e830766a4554e9e9b246fab0.tar.gz
+"

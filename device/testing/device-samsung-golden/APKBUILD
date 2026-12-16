@@ -1,0 +1,45 @@
+# Reference: <https://nura.eco/devicepkg>
+maintainer="Linus Walleij <linusw@kernel.org>"
+pkgname=device-samsung-golden
+pkgdesc="Samsung Galaxy S III mini"
+pkgver=5
+pkgrel=0
+url="https://nura.eco"
+license="MIT"
+arch="armv7"
+options="!check !archcheck"
+depends="
+	firmware-samsung-u8500
+	linux-postmarketos-stericsson
+	mkbootimg
+	postmarketos-base
+	systemd-boot
+	"
+makedepends="devicepkg-dev"
+subpackages="
+	$pkgname-kwin
+	"
+source="
+	deviceinfo
+	kernel-cmdline.conf
+	kwin.sh
+	"
+
+build() {
+	devicepkg_build $startdir $pkgname
+}
+
+package() {
+	devicepkg_package $startdir $pkgname
+}
+
+kwin() {
+	install_if="$pkgname kwin"
+	install -Dm644 "$srcdir"/kwin.sh "$subpkgdir"/etc/profile.d/kwin.sh
+}
+
+sha512sums="
+d7ea3fcd686c8693b4815a1486ddd677e9c201b014480711d469e8dc91dc42bf143ffa29913639a49325df37471ea7a704d4e2053132eb3c1d12228b8a970a3d  deviceinfo
+565cd77fe92800220cfaea46835b588abffb623d8506f85d75c8f1b109238d780d63e8cc5f8d562aa02d320f945be483edb5f2fb42d50e233f259a725e7723ec  kernel-cmdline.conf
+685ec71484a932c59f83f1039d4d18a010a5849342e96d9e15ae8ce64374aac15073f9c51d7d9f270c60e70d2ea15c685b8f528cdc40f991b093b9227cba6a48  kwin.sh
+"

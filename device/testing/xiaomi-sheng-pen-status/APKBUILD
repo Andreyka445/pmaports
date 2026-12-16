@@ -1,0 +1,42 @@
+maintainer="Federico Amedeo Izzo <federico@izzo.pro>"
+pkgname=xiaomi-sheng-pen-status
+pkgver=0.2.3
+pkgrel=0
+_commit="fcf349109d2e69aedf7170479cc38b102ba1d4c0"
+pkgdesc="Pen status utility for Xiaomi Sheng"
+url="https://github.com/ianchb/xiaomi-pen-status"
+arch="aarch64"
+license="GPL-2.0-or-later"
+makedepends="qt6-qtbase-dev qt6-qtsvg-dev"
+source="
+	$pkgname-$_commit.tar.gz::https://github.com/ianchb/xiaomi-pen-status/archive/$_commit.tar.gz
+	xiaomi-pen-status.desktop
+"
+builddir="$srcdir/xiaomi-pen-status-$_commit"
+options="!check"
+
+prepare() {
+	default_prepare
+	rm -f "$builddir"/*.o "$builddir"/xiaomi-pen-status
+}
+
+build() {
+	qmake6
+	make
+}
+
+package() {
+	install -Dm755 xiaomi-pen-status \
+		-t "$pkgdir"/usr/bin/
+	install -Dm644 xiaomi-pen-status.desktop \
+		-t "$pkgdir"/usr/share/applications/
+	install -Dm644 xiaomi-pen-status.desktop \
+		-t "$pkgdir"/etc/xdg/autostart/
+	install -Dm644 xiaomi-pen-status.svg \
+		-t "$pkgdir"/usr/share/icons/hicolor/scalable/apps/
+}
+
+sha512sums="
+58050873569ec9f7bca1c67c60a6089dfc8ee38bbe8520241ce966b57d47154a928aae458331a801c7c9d2e7a4a1a9279ff36c0102f963efc22d9e1e073eb839  xiaomi-sheng-pen-status-fcf349109d2e69aedf7170479cc38b102ba1d4c0.tar.gz
+35a921c7a5cf5f4bc591c6dc5e303753ac021160811df8ba01c54119bbff60dbea3b686d0e621687eb7ec02c6fc3df2742e3415425de36219e178795926782c4  xiaomi-pen-status.desktop
+"

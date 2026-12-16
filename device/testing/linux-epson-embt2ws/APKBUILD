@@ -1,0 +1,70 @@
+# Kernel config based on: arch/arm/configs/embt2_defconfig
+maintainer="Andreas Kemnade <andreas@kemnade.info>"
+pkgname=linux-epson-embt2ws
+pkgver=7.3.7
+pkgrel=0
+pkgdesc="Epson Moverio BT-200 kernel fork, close to mainline"
+arch="armv7"
+_carch="arm"
+_flavor="epson-embt2ws"
+url="https://kernel.org"
+license="GPL-2.0-only"
+options="!check !tracedeps pmb:cross-native pmb:kconfigcheck-nftables"
+makedepends="
+	bash
+	bison
+	clang
+	elfutils-dev
+	findutils
+	flex
+	linux-headers
+	lld
+	llvm
+	openssl-dev
+	pahole
+	perl
+	postmarketos-installkernel
+	python3
+	xz
+	zstd
+"
+
+# Source
+_repository="linux"
+_commit="314338cde75044077d0d5bb18b9ecb3e09367643"
+_config="config-$_flavor.$arch"
+source="
+	$pkgname-$_commit.tar.gz::https://gitlab.com/akemnade/$_repository/-/archive/$_commit.tar.gz
+	$_config
+"
+builddir="$srcdir/$_repository-$_commit"
+
+prepare() {
+	default_prepare
+	cp -v "$srcdir"/$_config .config
+}
+
+build() {
+	unset LDFLAGS
+	make ARCH="$_carch" LLVM=1 \
+		KBUILD_BUILD_VERSION="$((pkgrel + 1 ))-postmarketOS"
+}
+
+package() {
+	mkdir -p "$pkgdir"/boot
+	make zinstall modules_install dtbs_install \
+		ARCH="$_carch" \
+		LLVM=1 \
+		INSTALL_MOD_STRIP=1 \
+		INSTALL_PATH="$pkgdir"/boot \
+		INSTALL_MOD_PATH="$pkgdir/usr" \
+		INSTALL_DTBS_PATH="$pkgdir/boot/dtbs"
+
+	install -D "$builddir"/include/config/kernel.release \
+		"$pkgdir/usr/share/kernel/$_flavor/kernel.release"
+}
+
+sha512sums="
+9abc5ed04deb08dbf1bf7c5eed91313179ec75d7170846014fe94f46af79d415985da8821dfd0c02e0b9f28444b76cdda9486e045d38638e8356c3ebd68c5eed  linux-epson-embt2ws-314338cde75044077d0d5bb18b9ecb3e09367643.tar.gz
+253cd6c87da4cd5b60077840255e0a581727cfd81b85f99b490e715cde6197718d97275caca6b1629aa4b198ef93412d760611a8a9caff56ca58b91e1adf7f1b  config-epson-embt2ws.armv7
+"

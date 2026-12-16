@@ -1,0 +1,55 @@
+# Reference: <https://postmarketos.org/devicepkg>
+maintainer="Luca Weiss <luca@lucaweiss.eu>"
+pkgname=device-fairphone-fp6
+pkgdesc="The Fairphone (Gen. 6)"
+pkgver=10
+pkgrel=0
+url="https://postmarketos.org"
+license="MIT"
+arch="aarch64"
+options="!check !archcheck"
+depends="
+	firmware-fairphone-fp6-adreno
+	firmware-fairphone-fp6-adsp
+	firmware-fairphone-fp6-bluetooth
+	firmware-fairphone-fp6-cdsp
+	firmware-fairphone-fp6-ipa
+	firmware-fairphone-fp6-modem
+	firmware-fairphone-fp6-vpu
+	firmware-fairphone-fp6-wpss
+	linux-firmware-ath11k
+	linux-postmarketos-qcom-milos
+	make-dynpart-mappings
+	mkbootimg
+	postmarketos-base
+	postmarketos-buffybox-unl0kr-fbforcerefresh
+	soc-qcom
+	soc-qcom-modem
+	soc-qcom-qbootctl
+	systemd-boot
+"
+makedepends="devicepkg-dev"
+source="
+	deviceinfo
+	kernel-cmdline.conf
+	modules-initfs
+	sim-wait-time.conf
+	"
+subpackages="$pkgname-systemd"
+build() {
+	devicepkg_build $startdir $pkgname
+}
+
+package() {
+	devicepkg_package $startdir $pkgname
+
+	install -Dm644 "$srcdir"/sim-wait-time.conf \
+		"$pkgdir"/usr/lib/systemd/system/msm-modem-uim-selection.service.d/sim-wait-time.conf
+}
+
+sha512sums="
+1a5d94e9c1ec0df4f674566c887b15e1cd62db299f34e4ccf2d949f58e4a10694c80c430254c2c8af74ba659d046aafff3a5999c3d95681518f3770fb6f48a96  deviceinfo
+a230e30a05453491d41ba4a6a4c504e3dbe7b630402ac2b837aa5d977c2d38c73c93fb198e8aff892a12005de8d2355593fe2fae8e3e9412418efb1d32250022  kernel-cmdline.conf
+8b8aa3f422f5f8fcbc4f223aff849bea435b20af25ba029cc0d721ac5993460a40691d4a01f7d0ce5852e65a7a1f2f189d03d4c47a5e9a91b16ebfa6d3f0f2d2  modules-initfs
+5b94d596fb02a71f78f888996df102055c8ef50e719d39d7f61151407759c8f7345924918dd227af79a8220bcf44dd1b3bdfbc2d4c206322d0dd57ebb4520207  sim-wait-time.conf
+"

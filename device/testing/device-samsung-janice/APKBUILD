@@ -1,0 +1,36 @@
+# Reference: <https://nura.eco/devicepkg>
+maintainer="Linus Walleij <linusw@kernel.org>"
+pkgname=device-samsung-janice
+pkgdesc="Samsung Galaxy S Advance"
+pkgver=7
+pkgrel=0
+url="https://nura.eco"
+license="MIT"
+arch="armv7"
+options="!check !archcheck"
+depends="
+	firmware-samsung-u8500
+	linux-postmarketos-stericsson
+	mkbootimg
+	postmarketos-base
+	systemd-boot
+"
+makedepends="devicepkg-dev"
+subpackages="$pkgname-udev"
+source="
+	deviceinfo
+	kernel-cmdline.conf
+"
+
+build() {
+	devicepkg_build $startdir $pkgname
+}
+
+package() {
+	devicepkg_package $startdir $pkgname
+}
+
+sha512sums="
+5b604cd75e22112fea57db5148a08189e82a709ea7a0ee8493846965d66e6e5fc023a37bb1a3af9537fe0e886787e731b02d2f484ba3f93639710e137b414340  deviceinfo
+565cd77fe92800220cfaea46835b588abffb623d8506f85d75c8f1b109238d780d63e8cc5f8d562aa02d320f945be483edb5f2fb42d50e233f259a725e7723ec  kernel-cmdline.conf
+"

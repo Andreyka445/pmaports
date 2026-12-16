@@ -1,0 +1,50 @@
+maintainer="Federico Amedeo Izzo <federico@izzo.pro>"
+pkgname=xiaomi-sheng-fastrpc
+pkgver=1.0.2
+pkgrel=0
+pkgdesc="Fastrpc for Xiaomi Mi Pad 6s Pro"
+url="https://github.com/qualcomm/fastrpc"
+arch="aarch64"
+license="BSD-3-Clause"
+depends="yaml"
+makedepends="
+	autoconf
+	automake
+	libtool
+	linux-headers
+	yaml-dev
+"
+subpackages="$pkgname-systemd"
+source="
+	https://github.com/qualcomm/fastrpc/archive/refs/tags/v$pkgver.zip
+	adsprpcd-sensorspd.service
+"
+builddir="$srcdir/fastrpc-$pkgver"
+# check: no tests
+options="!check"
+
+build() {
+	autoreconf -is
+	./configure --prefix=/usr
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+
+	install -Dm755 src/adsprpcd \
+		-t "$pkgdir"/usr/bin/
+
+	# delete test files
+	rm -f "$pkgdir"/usr/bin/fastrpc_test
+	rm -rf "$pkgdir"/usr/lib/fastrpc_test
+	rm -rf "$pkgdir"/usr/share/fastrpc_test
+
+	install -Dm644 "$srcdir"/adsprpcd-sensorspd.service \
+		-t "$pkgdir"/usr/lib/systemd/system/
+}
+
+sha512sums="
+65f233361e7ee490b34f70fac758a214a4efa8bf9763c9b25c1468f5ee077b7b76c8bcd59574b521e55a0d9e173f8fbf99aa3626e27062af8c55f3058ff4c81b  v1.0.2.zip
+cfadd008a324d19052ea69bb4d0dd57ee446dbd7a0a16b82411c8903e226fa8ef9e6c4072e23078c34d52412aa6f667fa08bdef523615368d096ea87115666be  adsprpcd-sensorspd.service
+"

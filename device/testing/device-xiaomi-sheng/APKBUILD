@@ -1,0 +1,88 @@
+# Reference: <https://nura.eco/devicepkg>
+maintainer="Federico Amedeo Izzo <federico@izzo.pro>"
+pkgname=device-xiaomi-sheng
+pkgver=1
+pkgrel=0
+pkgdesc="Xiaomi Pad 6s Pro 12.4"
+url="https://nura.eco"
+arch="aarch64"
+license="MIT"
+depends="
+	alsa-ucm-conf
+	firmware-xiaomi-sheng
+	linux-postmarketos-qcom-sm8550
+	make-dynpart-mappings
+	mkbootimg-osm0sis
+	postmarketos-base
+	soc-qcom
+	soc-qcom-modem
+	soc-qcom-qbootctl
+	xiaomi-sheng-charger-mode
+	xiaomi-sheng-devauth
+	xiaomi-sheng-fastrpc
+	xiaomi-sheng-keyboard-helper
+	xiaomi-sheng-mipps-auth
+	xiaomi-sheng-pen-status
+	xiaomi-sheng-thp
+"
+makedepends="devicepkg-dev"
+subpackages="$pkgname-openrc $pkgname-systemd $pkgname-udev"
+source="
+	10-sensors-xiaomi-sheng.conf
+	80-device-xiaomi-sheng.preset
+	81-libssc-xiaomi-sheng.rules
+	deviceinfo
+	HiFi.conf
+	Xiaomi-Pad6SPro.conf
+	XiaomiPad6SPro.conf
+"
+builddir="$srcdir"
+options="
+	!check
+	!archcheck
+	!strip
+	"
+
+build() {
+	devicepkg_build	$startdir $pkgname
+}
+
+package() {
+	devicepkg_package $startdir $pkgname
+
+	install -Dm644 10-sensors-xiaomi-sheng.conf \
+		-t "$pkgdir"/usr/lib/systemd/system/iio-sensor-proxy.service.d/
+
+	install -Dm644 80-device-xiaomi-sheng.preset \
+		-t "$pkgdir"/usr/lib/systemd/system-preset/
+
+	install -Dm644 81-libssc-xiaomi-sheng.rules \
+		-t "$pkgdir"/usr/lib/udev/rules.d/
+
+	install -Dm644 HiFi.conf \
+		-t "$pkgdir"/usr/share/alsa/ucm2/Xiaomi/sheng/
+
+	install -Dm644 Xiaomi-Pad6SPro.conf \
+		-t "$pkgdir"/usr/share/alsa/ucm2/Xiaomi/sheng/
+
+	mkdir -p "$pkgdir"/usr/share/alsa/ucm2/conf.d/sm8550
+	ln -s ../../Xiaomi/sheng/Xiaomi-Pad6SPro.conf \
+		"$pkgdir"/usr/share/alsa/ucm2/conf.d/sm8550/Xiaomi-Pad6SPro.conf
+}
+
+openrc() {
+	default_openrc
+	depends="qbootctl-openrc"
+
+	mkdir -p "$subpkgdir"
+}
+
+sha512sums="
+2dc9759b6ee5ebdda47f1716dea4053d167b85e15068811d2c5a8da193f803ffa427d99802196b444378947fdc21c0815843e236e56e7026f10fabd5da90e7d5  10-sensors-xiaomi-sheng.conf
+3b25499a414d701cef680839ef479dfa95d990473e3e5ccfb5e4560d9caf7e8f9e7701123c36db6eedccfeb45ec9d0dc6347c5a79b8a0752d7477770782473c1  80-device-xiaomi-sheng.preset
+38c7ad60c8fb570a3db0638f1d256d15434817fde637c2ac332c6ef2fb8f2f8874750fe080d5409396555129edc4aeaf68e75d0d3faaa42443bef96e29c4785f  81-libssc-xiaomi-sheng.rules
+dddca8283c2cefbb98f1c50526b66a9d73340d61343154e142be00e930955716bd5b2e63820a0b105e945f5250614c52f70a2c76c50a4becc0535846fb8d85fc  deviceinfo
+a5463b5a018c321a3e1330f175920f41a2eb02d7414feea5de3e2c2af39ea1e332f3adc1c46f10d69c703e5e0b328ea57a0c6f01df4434754b0f67371701a8a9  HiFi.conf
+7d353085d242c08c8b388585b3a4ba8c77160431c5700026c4da2e1d7c868d483d9a7d0b7671e8c453cc64bcd990d6e871f1e698fc6e354e7f8c2d5ea7471402  Xiaomi-Pad6SPro.conf
+faa5a166db5789b6e25efe2b1077b0ae690cc8d18a49ba5f2f2d443b6c225d850fa8904e8bc882935a5bad744b0253bef17028cacacd247387c60760da4a3d12  XiaomiPad6SPro.conf
+"

@@ -1,0 +1,58 @@
+# Reference: https://postmarketos.org/uipkg
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=postmarketos-ui-i3wm
+pkgver=4
+pkgrel=1
+pkgdesc="(X11) Tiling WM (keyboard required)"
+url="https://i3wm.org"
+# riscv64 has very unstable builders
+arch="noarch !riscv64"
+license="GPL-3.0-or-later"
+depends="
+	dmenu-virtual
+	elogind
+	feh
+	i3status
+	i3wm
+	mesa-egl
+	polkit-elogind
+	nura-artwork-wallpapers
+	postmarketos-base-ui
+	postmarketos-base-ui-audio
+	postmarketos-base-ui-networkmanager
+	st-virtual
+	tinydm
+	xorg-server
+	"
+install="$pkgname-openrc.post-install $pkgname-openrc.post-upgrade"
+subpackages="$pkgname-openrc"
+replaces="i3wm"
+source="
+	config.pmos
+	i3.desktop
+	"
+builddir="$srcdir"
+options="!check pmb:default-openrc pmb:support-openrc pmb:support-systemd"
+
+package() {
+	install -Dm644 config.pmos \
+		-t "$pkgdir"/usr/share/i3/
+	install -Dm644 i3.desktop \
+		-t "$pkgdir"/usr/share/xsessions/
+}
+
+openrc() {
+	default_openrc
+	depends="
+		elogind-openrc
+		networkmanager-openrc
+		tinydm-openrc
+		"
+
+	mkdir -p "$subpkgdir"
+}
+
+sha512sums="
+0a4c8cc279b065e83810107bc09450f6c543937162fe1a9c76fc8a5dd550c2ad599346d3de188b17e8e7e297381d0aff3bf96cbe153a38cfd3fca5af83b13a99  config.pmos
+5160619693a52a1e5d62008abb0b756efb072368120dc72a0d598083aa291fd50d39abc40465950193782467d6a7f80be9934cd058f81596038336fa07e90206  i3.desktop
+"

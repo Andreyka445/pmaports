@@ -1,0 +1,5 @@
+enable xiaomi-mipps-auth.service
+enable xiaomi-charger-mode.service
+enable xiaomi-sheng-devauth.service
+enable xiaomi-sheng-keyboard-helper-angle.service
+enable xiaomi-sheng-thp.service

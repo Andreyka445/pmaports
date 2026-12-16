@@ -1,0 +1,22 @@
+maintainer="Nickolay Goppen <setotau@mainlining.org>"
+pkgname=alsa-ucm-conf-qcom-sdm660
+pkgver=1.2.16_git20261118
+pkgrel=1
+_commit="99f1f6af11642c3305a4c2de7a21d9d0ae7b9197"
+pkgdesc="ALSA UCM configuration for SDM660 devices"
+url="https://github.com/sdm660-mainline/alsa-ucm-conf"
+arch="aarch64"
+license="BSD-3-Clause"
+provides="alsa-ucm-conf=0.${pkgver%_*}-r$pkgrel" # versioned provides need to be below default version
+source="$pkgname-$_commit.tar.gz::https://github.com/sdm660-mainline/alsa-ucm-conf/archive/$_commit.tar.gz"
+options="!check"
+
+package() {
+	# install audio config files
+	mkdir -p "$pkgdir"/usr/share/alsa/ucm2
+	cp -r "$srcdir/alsa-ucm-conf-$_commit"/ucm2 "$pkgdir"/usr/share/alsa/
+}
+
+sha512sums="
+aa18ff25f8a8fa2cb166592d96517332f60e3ab035611b8855854ede6320a3338b430b4a65e1c082bc32cc4e21c576e055126e62466d49d7592f8f647cb5545d  alsa-ucm-conf-qcom-sdm660-99f1f6af11642c3305a4c2de7a21d9d0ae7b9197.tar.gz
+"
