@@ -2,7 +2,7 @@
 pkgname=device-nothing-galaxian
 pkgdesc="Nothing Phone (3a) Lite"
 pkgver=1
-pkgrel=3
+pkgrel=4
 url="https://postmarketos.org"
 license="MIT"
 arch="aarch64"
@@ -31,6 +31,7 @@ source="
 	galaxian-hw.initd
 	set_bt_addr
 	pulseaudio.service
+	60-galaxian-uaccess.rules
 "
 
 build() {
@@ -65,6 +66,9 @@ package() {
 		"$pkgdir/usr/bin/galaxian-hw-init"
 	install -Dm755 "$srcdir/set_bt_addr" \
 		"$pkgdir/usr/bin/set_bt_addr"
+	install -Dm644 "$srcdir/60-galaxian-uaccess.rules" "$pkgdir/etc/udev/rules.d/60-galaxian-uaccess.rules"
+	install -d "$pkgdir/usr/share/pixmaps"
+	ln -sf nura-logo.svg "$pkgdir/usr/share/pixmaps/postmarketos-logo.svg"
 }
 
 systemd() {
@@ -106,4 +110,5 @@ a06649c4fbc07c0c42b85bcae91a4d53a8a7aed989be4c7b7d0a3569d3ca5074105d9eda31453e2b
 c02765f252b4f8d0330e0e64811d3c0e88cc8a875dbbc46f6944d4c02c9a72a180709d772b5e1a7fa358b375bacee94dc34a72e0d4f6a5ed798341af73552859  galaxian-hw.initd
 c469d63be6b31df7e5b40a54528780bcce0c25cb7743aa45b70cc746ad6563ce8db09f69bc7598c4c23e7ac7a1cf34f9291c332ed04059935f633fceb05587f3  set_bt_addr
 398d980c19f26783dab94533da8dd87c3cf40a623c65c8f0f7ee619431a41e3d6803ce3cdfb4b24c202df965b7e32aecab81ecb45cdbd919b8047aff2cba3914  pulseaudio.service
+0d9f4943829954266e6e1552394fd41a5d7345c90e7439bcaf75fd66119ebb088d1fe505208fb53f4b158b0ac6656f2a5ab8193a84c3568fb9ddfe339ac4e7c0  60-galaxian-uaccess.rules
 "

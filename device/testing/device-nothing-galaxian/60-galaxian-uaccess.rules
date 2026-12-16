@@ -1,0 +1,4 @@
+SUBSYSTEM=="video4linux", TAG+="uaccess", GROUP="video", MODE="0666"
+SUBSYSTEM=="media", TAG+="uaccess", GROUP="video", MODE="0666"
+KERNEL=="udmabuf", TAG+="uaccess", GROUP="video", MODE="0666"
+SUBSYSTEM=="sound", TAG+="uaccess", GROUP="audio", MODE="0660"
