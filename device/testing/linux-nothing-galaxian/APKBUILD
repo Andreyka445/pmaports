@@ -1,0 +1,26 @@
+# Maintainer: coolboy1337 <coolboy1337@example.org>
+pkgname=linux-nothing-galaxian
+pkgver=6.18.0
+pkgrel=0
+pkgdesc="Mainline Linux 6.18 kernel for Nothing Phone (3a) Lite (MT6878)"
+arch="aarch64"
+_flavor="nothing-galaxian"
+url="https://kernel.org"
+license="GPL-2.0-only"
+options="!strip !check !tracedeps pmb:cross-native"
+source="linux-nothing-galaxian-prebuilt.tar.gz"
+builddir="$srcdir"
+
+package() {
+	install -Dm644 "$srcdir/Image.gz" "$pkgdir/boot/vmlinuz"
+	install -Dm644 "$srcdir/mt6878-nothing-galaxian-native.dtb" \
+		"$pkgdir/boot/dtbs/mediatek/mt6878-nothing-galaxian-native.dtb"
+	install -Dm644 "$srcdir/kernel.release" \
+		"$pkgdir/usr/share/kernel/$_flavor/kernel.release"
+	mkdir -p "$pkgdir/usr/lib"
+	cp -a "$srcdir/lib/modules" "$pkgdir/usr/lib/"
+}
+
+sha512sums="
+c9dc17cdcdbb956d6a0ab37c881b38455a60c262d5118a3b923ea23a6642de28ed4dec30dfbf60aec2462f09d00f05487f2ab949f549d3ed9c713048e8605d1b  linux-nothing-galaxian-prebuilt.tar.gz
+"

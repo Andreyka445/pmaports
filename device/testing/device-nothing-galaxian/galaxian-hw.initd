@@ -1,0 +1,13 @@
+#!/sbin/openrc-run
+description="Galaxian MT6878 Audio, Wi-Fi, and Bluetooth bringup"
+
+depend() {
+	need localmount
+	before bluetooth networkmanager
+}
+
+start() {
+	ebegin "Starting Galaxian hardware bringup"
+	/usr/bin/galaxian-hw-init
+	eend $?
+}

@@ -1,0 +1,101 @@
+# Maintainer: coolboy1337 <coolboy1337@example.org>
+pkgname=device-nothing-galaxian
+pkgdesc="Nothing Phone (3a) Lite"
+pkgver=1
+pkgrel=1
+url="https://postmarketos.org"
+license="MIT"
+arch="aarch64"
+options="!check !archcheck !strip !tracedeps"
+depends="
+	firmware-nothing-galaxian
+	iw
+	linux-nothing-galaxian
+	postmarketos-base
+	python3
+"
+makedepends="devicepkg-dev"
+subpackages="$pkgname-systemd $pkgname-openrc"
+source="
+	deviceinfo
+	libcamera-configuration.yaml
+	galaxian-camera.conf
+	galaxian-audio.conf
+	mt6878-mt6369.conf
+	HiFi.conf
+	50-galaxian-alsa.conf
+	10-galaxian-pulse.conf
+	10-galaxian.pa
+	galaxian-hw-init
+	galaxian-hw.service
+	galaxian-hw.initd
+	set_bt_addr
+"
+
+build() {
+	devicepkg_build $startdir $pkgname
+}
+
+package() {
+	devicepkg_package $startdir $pkgname
+	install -Dm644 "$srcdir/libcamera-configuration.yaml" \
+		"$pkgdir/etc/libcamera/configuration.yaml"
+	install -Dm644 "$srcdir/galaxian-camera.conf" \
+		"$pkgdir/etc/modules-load.d/galaxian-camera.conf"
+	install -Dm644 "$srcdir/galaxian-audio.conf" \
+		"$pkgdir/etc/modules-load.d/galaxian-audio.conf"
+
+	install -Dm644 "$srcdir/mt6878-mt6369.conf" \
+		"$pkgdir/usr/share/alsa/ucm2/MediaTek/mt6878-mt6369/mt6878-mt6369.conf"
+	install -Dm644 "$srcdir/HiFi.conf" \
+		"$pkgdir/usr/share/alsa/ucm2/MediaTek/mt6878-mt6369/HiFi.conf"
+	install -d "$pkgdir/usr/share/alsa/ucm2/conf.d/mt6878-mt6369"
+	ln -sf ../../MediaTek/mt6878-mt6369/mt6878-mt6369.conf \
+		"$pkgdir/usr/share/alsa/ucm2/conf.d/mt6878-mt6369/mt6878-mt6369.conf"
+
+	install -Dm644 "$srcdir/50-galaxian-alsa.conf" \
+		"$pkgdir/etc/wireplumber/wireplumber.conf.d/50-galaxian-alsa.conf"
+	install -Dm644 "$srcdir/10-galaxian-pulse.conf" \
+		"$pkgdir/etc/pulse/daemon.conf.d/10-galaxian.conf"
+	install -Dm644 "$srcdir/10-galaxian.pa" \
+		"$pkgdir/etc/pulse/default.pa.d/10-galaxian.pa"
+
+	install -Dm755 "$srcdir/galaxian-hw-init" \
+		"$pkgdir/usr/bin/galaxian-hw-init"
+	install -Dm755 "$srcdir/set_bt_addr" \
+		"$pkgdir/usr/bin/set_bt_addr"
+}
+
+systemd() {
+	install_if="$pkgname=$pkgver-r$pkgrel systemd"
+	install -Dm644 "$srcdir/galaxian-hw.service" \
+		"$subpkgdir/usr/lib/systemd/system/galaxian-hw.service"
+	install -d "$subpkgdir/usr/lib/systemd/system/multi-user.target.wants"
+	ln -sf ../galaxian-hw.service \
+		"$subpkgdir/usr/lib/systemd/system/multi-user.target.wants/galaxian-hw.service"
+}
+
+openrc() {
+	install_if="$pkgname=$pkgver-r$pkgrel openrc"
+	install -Dm755 "$srcdir/galaxian-hw.initd" \
+		"$subpkgdir/etc/init.d/galaxian-hw"
+	install -d "$subpkgdir/etc/runlevels/default"
+	ln -sf /etc/init.d/galaxian-hw \
+		"$subpkgdir/etc/runlevels/default/galaxian-hw"
+}
+
+sha512sums="
+f42de9ccde45186d42f0d99bcb7cdc64dabc05b7c36ad87936041b74c377050c65f1be3aa1e9453f3d23145a36f58572f9ebde6ad8591d042ec1182537eb876b  deviceinfo
+0b1b1ae8e08bb9077ae845a0bf527551a57a4bb443ffeabb4c43e9a9402463d9a96d85bc188d74119cd2bf5f8f7b0dce647953c079d58c62d11aec19c7f00361  libcamera-configuration.yaml
+eab49be738028646fd52c0c01b342c7a8afa4a7aa02d57ce6567e25dea92668af9326b6d1aa89780da57d9f13d25be1c07c1a1c58d31990a794359218f16098e  galaxian-camera.conf
+c034409f008c409352cf030909bf26c19a343e05e159b762823b517928830c69ac72a9753294371e9e7e20a8a3b7732209ed45552c45c30f00447c0562993c4e  galaxian-audio.conf
+3363d8a4c8ab4e4d49b3600aa60850c7a0510493b168add7424f75df097a42fc0b9959d128ee73a97bda41eb41e528e8174f7a543d323971e63460ae9f189955  mt6878-mt6369.conf
+d244c2158d5da8470d4c68205b71e43f1dada2766463a9a438d21f6dec1a215059965b2a06377df2647b865a921dc7ebdf9e5be37168ca31951389faf415426f  HiFi.conf
+709eee72f183fcfcb3ba839d8f5d4d8cb3c014b339df80f8e91c2bcdcb47d7769b25e51131c37c638338244bdc4d4da13ba210a15417c92a51d48c1c1c9ac208  50-galaxian-alsa.conf
+30d63c66cc35fb5b8f20019a6a8b2ea5006dba1e43f01c840d07f89f2b2a36003408286bcfcca6b37d15c5cb028840bfa9ba34320bec28e89636d91c6566b347  10-galaxian-pulse.conf
+a06649c4fbc07c0c42b85bcae91a4d53a8a7aed989be4c7b7d0a3569d3ca5074105d9eda31453e2b9446b434441cada91fe8c80978059d9b357b1caa1e4f3954  10-galaxian.pa
+13295949f4d4a2fc0960cc20597bbc4eaad1709743f4b5deb258be0f834044b835e84d646fbd7eee1ad3d047af0f62d98b1cd1981e3ee097113f974171bd1cf3  galaxian-hw-init
+3bb8d52a9af3d94d66cf4d5ae6207dbe2afb948d767675cf37bf5387a9e9d0628f254310dbca2122cdc755c420054884371f0069ad4df1d624d9c5f019d4b82e  galaxian-hw.service
+c02765f252b4f8d0330e0e64811d3c0e88cc8a875dbbc46f6944d4c02c9a72a180709d772b5e1a7fa358b375bacee94dc34a72e0d4f6a5ed798341af73552859  galaxian-hw.initd
+c469d63be6b31df7e5b40a54528780bcce0c25cb7743aa45b70cc746ad6563ce8db09f69bc7598c4c23e7ac7a1cf34f9291c332ed04059935f633fceb05587f3  set_bt_addr
+"

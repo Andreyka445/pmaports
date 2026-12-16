@@ -1,0 +1,77 @@
+#!/bin/sh
+set -u
+
+# 1. Audio modules (nvmem-mt635x-efuse + snd-soc-tfa9873 before mt6878-mt6369)
+for m in mtk-spmi-pmic-adc nvmem-mt635x-efuse mt6685-core mt6685-audclk \
+	mtk-afe-external snd-soc-mtk-common mtk-sp-spk-amp snd-soc-mt6369 \
+	snd-soc-tfa9873 snd-soc-mt6878-afe mt6878-mt6369; do
+	modprobe "$m" 2>/dev/null || true
+done
+
+# 2. Connectivity config, nvdata fallback & modules
+mkdir -p /lib/firmware
+[ -f /lib/firmware/conninfra.cfg ] || printf 'co_clock_flag=1\npre_cal_mode=0\n' > /lib/firmware/conninfra.cfg
+[ -f /lib/firmware/connfem.cfg ] || touch /lib/firmware/connfem.cfg
+
+if [ ! -s /lib/firmware/WIFI_NVRAM ] || [ ! -s /lib/firmware/BT_ADDR ]; then
+	if [ -b /dev/sdc7 ]; then
+		mkdir -p /mnt/nvdata
+		if mount -o ro /dev/sdc7 /mnt/nvdata 2>/dev/null; then
+			[ ! -s /lib/firmware/WIFI_NVRAM ] && [ -s /mnt/nvdata/APCFG/APRDEB/WIFI ] && \
+				cp -f /mnt/nvdata/APCFG/APRDEB/WIFI /lib/firmware/WIFI_NVRAM
+			[ ! -s /lib/firmware/BT_ADDR ] && [ -s /mnt/nvdata/APCFG/APRDEB/BT_Addr ] && \
+				head -c 6 /mnt/nvdata/APCFG/APRDEB/BT_Addr > /lib/firmware/BT_ADDR
+			umount /mnt/nvdata 2>/dev/null || true
+		fi
+	fi
+fi
+
+for m in connadp conninfra connfem wmtWifi cfg80211 wlan_drv_gen4m_6878 bluetooth bt_drv_6878; do
+	modprobe "$m" 2>/dev/null || true
+done
+
+for i in $(seq 1 30); do
+	[ -c /dev/wmtWifi ] && break
+	if [ -e /sys/class/wmtWifi/wmtWifi/dev ]; then
+		dev=$(cat /sys/class/wmtWifi/wmtWifi/dev)
+		mknod /dev/wmtWifi c "${dev%%:*}" "${dev##*:}" 2>/dev/null || true
+	fi
+	sleep 0.1
+done
+
+if [ -c /dev/wmtWifi ] && [ -s /lib/firmware/WIFI_NVRAM ]; then
+	python3 -c '
+import os
+nv = open("/lib/firmware/WIFI_NVRAM", "rb").read()
+fd = os.open("/dev/wmtWifi", os.O_WRONLY)
+os.write(fd, b"WR-BUF:NVRAM" + nv)
+os.close(fd)
+' 2>/dev/null || true
+fi
+
+for attempt in $(seq 1 15); do
+	[ -c /dev/wmtWifi ] && printf "1" > /dev/wmtWifi 2>/dev/null || true
+	for w in $(seq 1 30); do
+		[ -d /sys/class/net/wlan0 ] && break
+		sleep 0.1
+	done
+	if ip link set wlan0 up 2>/dev/null; then
+		sleep 2
+		if ip -o link show wlan0 2>/dev/null | grep -q "UP" && iw dev wlan0 info >/dev/null 2>&1; then
+			break
+		fi
+	fi
+	sleep 1
+done
+
+for i in $(seq 1 50); do
+	[ -d /sys/class/bluetooth/hci0 ] && break
+	sleep 0.1
+done
+if [ -x /usr/bin/set_bt_addr ] && [ -s /lib/firmware/BT_ADDR ]; then
+	for t in 1 2 3; do
+		/usr/bin/set_bt_addr /lib/firmware/BT_ADDR >/dev/null 2>&1 && break
+		sleep 0.5
+	done
+fi
+exit 0

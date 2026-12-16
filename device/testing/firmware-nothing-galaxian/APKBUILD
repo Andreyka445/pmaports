@@ -1,0 +1,28 @@
+# Maintainer: coolboy1337 <coolboy1337@example.org>
+pkgname=firmware-nothing-galaxian
+pkgver=1
+pkgrel=0
+pkgdesc="Firmware for Nothing Phone (3a) Lite"
+url="https://postmarketos.org"
+arch="aarch64"
+license="proprietary"
+options="!check !strip !archcheck !tracedeps pmb:cross-native"
+source="
+	galaxian_fw.tar.gz
+	tfa98xx.cnt
+"
+
+package() {
+	install -d "$pkgdir/lib/firmware"
+	cp -a "$srcdir"/*.bin "$srcdir"/*.cfg "$pkgdir/lib/firmware/"
+	for l in WIFI_RAM_CODE_soc7_0_1_1 WIFI_RAM_CODE_soc7_0_1_1.bin soc7_0_ram_mcu_1_1_hdr.bin soc7_0_ram_wmmcu_1_1_hdr.bin; do
+		ln -sf connsys_wifi_mt6878_mt6631.bin "$pkgdir/lib/firmware/$l"
+	done
+	ln -sf connsys_bt_mt6878_mt6631.bin "$pkgdir/lib/firmware/soc7_0_ram_bt_1_1_hdr.bin"
+	install -Dm644 "$srcdir/tfa98xx.cnt" "$pkgdir/lib/firmware/tfa98xx.cnt"
+}
+
+sha512sums="
+b963d8deb6443e0c2a1615c8119c909173663a7f049b506d5ec16f6706c1da22cac28be3cb7fe0781168277b21e1cec8c818dd02abf3fa75050af2e07083b6ba  galaxian_fw.tar.gz
+d10f10804f63985e01fbb3250ddb6bf59b8f97e311179d03ee44c02fb9fa1da8b5cb2628e7400c114f4135599d2a01a0fd250110fc7fbd7eb6eb328b05eca68b  tfa98xx.cnt
+"

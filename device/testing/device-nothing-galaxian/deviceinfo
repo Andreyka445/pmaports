@@ -1,0 +1,16 @@
+# Reference: <https://postmarketos.org/deviceinfo>
+deviceinfo_format_version="0"
+deviceinfo_name="Nothing Phone (3a) Lite"
+deviceinfo_manufacturer="Nothing"
+deviceinfo_codename="nothing-galaxian"
+deviceinfo_year="2024"
+deviceinfo_dtb="mediatek/mt6878-nothing-galaxian-native"
+deviceinfo_arch="aarch64"
+
+deviceinfo_chassis="handset"
+deviceinfo_drm="true"
+deviceinfo_external_storage="true"
+
+deviceinfo_flash_method="fastboot-bootpart"
+deviceinfo_flash_fastboot_partition_kernel="boot_a"
+deviceinfo_rootfs_image_sector_size="512"

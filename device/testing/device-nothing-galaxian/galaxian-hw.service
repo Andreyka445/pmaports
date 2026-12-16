@@ -1,0 +1,13 @@
+[Unit]
+Description=Galaxian MT6878 Audio, Wi-Fi, and Bluetooth bringup
+DefaultDependencies=no
+After=systemd-udevd.service local-fs.target
+Before=NetworkManager.service bluetooth.service systemd-user-sessions.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/galaxian-hw-init
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
