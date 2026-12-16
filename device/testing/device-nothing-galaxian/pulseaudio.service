@@ -1,0 +1,10 @@
+[Unit]
+Description=Sound Service
+After=sound.target
+
+[Service]
+ExecStart=/usr/bin/pulseaudio --daemonize=no --log-target=journal
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

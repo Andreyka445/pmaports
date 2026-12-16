@@ -7,6 +7,40 @@ for m in mtk-spmi-pmic-adc nvmem-mt635x-efuse mt6685-core mt6685-audclk \
 	snd-soc-tfa9873 snd-soc-mt6878-afe mt6878-mt6369; do
 	modprobe "$m" 2>/dev/null || true
 done
+for i in 1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30; do
+	[ -e /proc/asound/card0 ] && break
+	sleep 0.1
+done
+alsaucm -c mt6878-mt6369 set _verb HiFi set _enadev Speaker set _enadev Mic 2>/dev/null || true
 
 # 2. Connectivity config, nvdata fallback & modules
 mkdir -p /lib/firmware
