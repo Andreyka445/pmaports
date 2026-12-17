@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+import os, re, select, subprocess, sys, time
+
+apn = sys.argv[1] if len(sys.argv) > 1 else "internet.mts.ru"
+subprocess.run(["systemctl", "stop", "ModemManager"], check=False)
+time.sleep(0.3)
+
+fd = os.open("/dev/wwan0at0", os.O_RDWR)
+def at(cmd, wait=3.0):
+    os.write(fd, (cmd + "\r\n").encode())
+    end = time.time() + wait
+    buf = b""
+    while time.time() < end:
+        r, _, _ = select.select([fd], [], [], 0.2)
+        if r:
+            buf += os.read(fd, 4096)
+            if b"OK\r\n" in buf or b"ERROR" in buf:
+                break
+    return buf.decode(errors="replace")
+
+at(f'AT+CGDCONT=1,"IP","{apn}"')
+at("AT+CGACT=1,1", 5.0)
+paddr = at("AT+CGPADDR=1")
+rdp = at("AT+CGCONTRDP=1")
+os.close(fd)
+subprocess.run(["systemctl", "start", "ModemManager"], check=False)
+
+m_ip = re.search(r'\+CGPADDR:\s*1,"([0-9.]+)"', paddr)
+if not m_ip:
+    raise SystemExit("No IP from CGPADDR: " + paddr)
+ip = m_ip.group(1)
+
+dns = re.findall(r'"([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+)"', rdp)
+# dns[0] is APN, dns[1:] or IP-like matches: filter out subnet/gw if needed, keep valid IPs != ip
+dns_ips = [d for d in dns if d != ip]
+
+subprocess.run(["ip", "link", "set", "ccmni1", "up"], check=True)
+subprocess.run(["ip", "addr", "replace", f"{ip}/32", "dev", "ccmni1"], check=True)
+subprocess.run(["ip", "route", "replace", "default", "dev", "ccmni1", "metric", "700"], check=True)
+if dns_ips:
+    subprocess.run(["resolvectl", "dns", "ccmni1", *dns_ips[:2]], check=False)
+    subprocess.run(["resolvectl", "domain", "ccmni1", "~."], check=False)
+print(f"ccmni1 UP: {ip}, dns={dns_ips[:2]}")

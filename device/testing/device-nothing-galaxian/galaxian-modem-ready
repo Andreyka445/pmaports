@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+import os, select, time
+
+t0 = time.time()
+while time.time() - t0 < 25:
+    if os.path.exists("/dev/wwan0at0"):
+        break
+    time.sleep(0.5)
+else:
+    raise SystemExit(0)
+
+for _ in range(15):
+    try:
+        fd = os.open("/dev/wwan0at0", os.O_RDWR)
+        break
+    except OSError:
+        time.sleep(0.5)
+else:
+    raise SystemExit(0)
+
+def at(cmd, wait=1.5):
+    try:
+        os.write(fd, (cmd + "\r\n").encode())
+    except OSError:
+        return ""
+    end = time.time() + wait
+    buf = b""
+    while time.time() < end:
+        r, _, _ = select.select([fd], [], [], 0.2)
+        if r:
+            try:
+                buf += os.read(fd, 1024)
+            except OSError:
+                break
+            if b"OK\r\n" in buf or b"ERROR" in buf:
+                break
+    return buf.decode(errors="replace")
+
+for _ in range(30):
+    if "OK" in at("AT", 1.0):
+        break
+    time.sleep(0.5)
+
+at("AT+CFUN=1", 5.0)
+for _ in range(10):
+    res = at("AT+CPIN?", 1.5)
+    if "READY" in res or "SIM PIN" in res or "CME ERROR: 10" in res:
+        break
+    time.sleep(1.0)
+
+os.close(fd)
