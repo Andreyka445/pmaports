@@ -1,0 +1,3 @@
+SUBSYSTEM=="wwan", ENV{ID_MM_PHYSDEV_UID}="mt6878-modem"
+SUBSYSTEM=="net", KERNEL=="ccmni[0-3]", ENV{ID_MM_PHYSDEV_UID}="mt6878-modem"
+SUBSYSTEM=="net", KERNEL=="ccmni[4-9]|ccmni1[0-9]|ccmni20", ENV{ID_MM_PORT_IGNORE}="1"

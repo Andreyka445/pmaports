@@ -1,0 +1,14 @@
+[Unit]
+Description=Nothing Phone 3a Lite (MT6878) Modem FS/RPC Daemon
+After=systemd-modules-load.service local-fs.target
+Wants=systemd-modules-load.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/galaxian-modem-daemon --daemon
+ExecStartPost=/usr/local/bin/galaxian-modem-ready
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
