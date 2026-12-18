@@ -1,5 +1,5 @@
 diff --git a/src/plugins/meson.build b/src/plugins/meson.build
-index aac991dc..6c1b3243 100644
+index aac991d..6c1b324 100644
 --- a/src/plugins/meson.build
 +++ b/src/plugins/meson.build
 @@ -141,6 +141,8 @@ if plugins_shared['mtk']
@@ -13,7 +13,7 @@ index aac991dc..6c1b3243 100644
    incs = plugins_incs
 diff --git a/src/plugins/mtk/mm-broadband-bearer-mtk-ccmni.c b/src/plugins/mtk/mm-broadband-bearer-mtk-ccmni.c
 new file mode 100644
-index 00000000..c0365212
+index 0000000..c036521
 --- /dev/null
 +++ b/src/plugins/mtk/mm-broadband-bearer-mtk-ccmni.c
 @@ -0,0 +1,438 @@
@@ -457,7 +457,7 @@ index 00000000..c0365212
 +}
 diff --git a/src/plugins/mtk/mm-broadband-bearer-mtk-ccmni.h b/src/plugins/mtk/mm-broadband-bearer-mtk-ccmni.h
 new file mode 100644
-index 00000000..1e2afbbb
+index 0000000..1e2afbb
 --- /dev/null
 +++ b/src/plugins/mtk/mm-broadband-bearer-mtk-ccmni.h
 @@ -0,0 +1,49 @@
@@ -512,10 +512,10 @@ index 00000000..1e2afbbb
 +#endif /* MM_BROADBAND_BEARER_MTK_CCMNI_H */
 diff --git a/src/plugins/mtk/mm-broadband-modem-mtk-ccmni.c b/src/plugins/mtk/mm-broadband-modem-mtk-ccmni.c
 new file mode 100644
-index 00000000..508d1222
+index 0000000..7233474
 --- /dev/null
 +++ b/src/plugins/mtk/mm-broadband-modem-mtk-ccmni.c
-@@ -0,0 +1,208 @@
+@@ -0,0 +1,256 @@
 +/* -*- Mode: C; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*- */
 +#include <config.h>
 +#include <stdlib.h>
@@ -524,18 +524,23 @@ index 00000000..508d1222
 +#include "mm-log-object.h"
 +#include "mm-base-modem-at.h"
 +#include "mm-iface-modem.h"
++#include "mm-iface-modem-voice.h"
 +#include "mm-broadband-modem-mtk-ccmni.h"
 +#include "mm-broadband-bearer-mtk-ccmni.h"
 +
 +static void iface_modem_init (MMIfaceModemInterface *iface);
++static void iface_modem_voice_init (MMIfaceModemVoiceInterface *iface);
++static MMIfaceModemVoiceInterface *iface_modem_voice_parent;
 +
 +G_DEFINE_TYPE_EXTENDED (MMBroadbandModemMtkCcmni, mm_broadband_modem_mtk_ccmni, MM_TYPE_BROADBAND_MODEM, 0,
-+                        G_IMPLEMENT_INTERFACE (MM_TYPE_IFACE_MODEM, iface_modem_init))
++                        G_IMPLEMENT_INTERFACE (MM_TYPE_IFACE_MODEM, iface_modem_init)
++                        G_IMPLEMENT_INTERFACE (MM_TYPE_IFACE_MODEM_VOICE, iface_modem_voice_init))
 +
 +struct _MMBroadbandModemMtkCcmniPrivate {
 +    GRegex     *eif_regex;
 +    GHashTable *eif_map;
 +    gint        last_eif_idx;
++    guint       in_call_poll_id;
 +};
 +
 +static void
@@ -640,6 +645,40 @@ index 00000000..508d1222
 +                             task);
 +}
 +
++
++static gboolean
++in_call_poll_cb (MMBroadbandModemMtkCcmni *self)
++{
++    mm_obj_dbg (self, "polling active call list (AT+CLCC)...");
++    mm_iface_modem_voice_reload_all_calls (MM_IFACE_MODEM_VOICE (self), NULL, NULL);
++    return G_SOURCE_CONTINUE;
++}
++
++static void
++modem_voice_setup_in_call_unsolicited_events (MMIfaceModemVoice   *_self,
++                                              GAsyncReadyCallback  callback,
++                                              gpointer             user_data)
++{
++    MMBroadbandModemMtkCcmni *self = MM_BROADBAND_MODEM_MTK_CCMNI (_self);
++
++    if (!self->priv->in_call_poll_id)
++        self->priv->in_call_poll_id = g_timeout_add_seconds (2, (GSourceFunc)in_call_poll_cb, self);
++
++    iface_modem_voice_parent->setup_in_call_unsolicited_events (_self, callback, user_data);
++}
++
++static void
++modem_voice_cleanup_in_call_unsolicited_events (MMIfaceModemVoice   *_self,
++                                                GAsyncReadyCallback  callback,
++                                                gpointer             user_data)
++{
++    MMBroadbandModemMtkCcmni *self = MM_BROADBAND_MODEM_MTK_CCMNI (_self);
++
++    g_clear_handle_id (&self->priv->in_call_poll_id, g_source_remove);
++
++    iface_modem_voice_parent->cleanup_in_call_unsolicited_events (_self, callback, user_data);
++}
++
 +static void
 +setup_ports (MMBroadbandModem *self)
 +{
@@ -700,6 +739,7 @@ index 00000000..508d1222
 +{
 +    MMBroadbandModemMtkCcmni *self = MM_BROADBAND_MODEM_MTK_CCMNI (object);
 +
++    g_clear_handle_id (&self->priv->in_call_poll_id, g_source_remove);
 +    g_regex_unref (self->priv->eif_regex);
 +    g_hash_table_destroy (self->priv->eif_map);
 +
@@ -711,6 +751,14 @@ index 00000000..508d1222
 +{
 +    iface->create_bearer = create_bearer;
 +    iface->create_bearer_finish = create_bearer_finish;
++}
++
++static void
++iface_modem_voice_init (MMIfaceModemVoiceInterface *iface)
++{
++    iface_modem_voice_parent = g_type_interface_peek_parent (iface);
++    iface->setup_in_call_unsolicited_events = modem_voice_setup_in_call_unsolicited_events;
++    iface->cleanup_in_call_unsolicited_events = modem_voice_cleanup_in_call_unsolicited_events;
 +}
 +
 +static void
@@ -726,7 +774,7 @@ index 00000000..508d1222
 +}
 diff --git a/src/plugins/mtk/mm-broadband-modem-mtk-ccmni.h b/src/plugins/mtk/mm-broadband-modem-mtk-ccmni.h
 new file mode 100644
-index 00000000..c077903b
+index 0000000..c077903
 --- /dev/null
 +++ b/src/plugins/mtk/mm-broadband-modem-mtk-ccmni.h
 @@ -0,0 +1,38 @@
@@ -769,7 +817,7 @@ index 00000000..c077903b
 +
 +#endif /* MM_BROADBAND_MODEM_MTK_CCMNI_H */
 diff --git a/src/plugins/mtk/mm-plugin-mtk.c b/src/plugins/mtk/mm-plugin-mtk.c
-index 1bbe581f..4b85a342 100644
+index 1bbe581..4b85a34 100644
 --- a/src/plugins/mtk/mm-plugin-mtk.c
 +++ b/src/plugins/mtk/mm-plugin-mtk.c
 @@ -21,6 +21,7 @@

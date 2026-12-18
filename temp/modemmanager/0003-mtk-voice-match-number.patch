@@ -1,0 +1,24 @@
+--- a/src/mm-iface-modem-voice.c
++++ b/src/mm-iface-modem-voice.c
+@@ -228,10 +228,17 @@
+         (!call_info->index || !idx || match_index))
+         match_direction_and_state = TRUE;
+ 
+-    /* Match number */
+-    if (call_info->number && number &&
+-        g_strcmp0 (call_info->number, number) == 0)
+-        match_number = TRUE;
++    /* Match number (allow leading '+' or national prefix differences) */
++    if (call_info->number && number) {
++        const gchar *a = call_info->number[0] == '+' ? call_info->number + 1 : call_info->number;
++        const gchar *b = number[0] == '+' ? number + 1 : number;
++        gsize la = strlen (a);
++        gsize lb = strlen (b);
++
++        if (g_strcmp0 (a, b) == 0 ||
++            (la >= 10 && lb >= 10 && g_strcmp0 (a + la - 10, b + lb - 10) == 0))
++            match_number = TRUE;
++    }
+ 
+     /* Match special terminated event.
+      * We cannot apply this match if the call is part of a multiparty

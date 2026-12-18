@@ -47,6 +47,7 @@ source="https://gitlab.freedesktop.org/mobile-broadband/ModemManager/-/archive/$
 
 	0001-intel-XMM7360-fix-big-endian-handling-of-ASN-integer.patch
 	0002-mtk-legacy-add-ccmni-static-bearer.patch
+	0003-mtk-voice-match-number.patch
 	"
 #builddir="$srcdir"/ModemManager-$pkgver
 builddir="$srcdir"/ModemManager-$_commit
@@ -102,5 +103,6 @@ sha512sums="
 6fab86c27502b29be0c6610d835a3249a4a81993eb986cff2c3ea9393fadd3f693ba4bb0532ae0e50a83d359559511859dd05f7ea2f0cb52839f535a7e49f8a0  modemmanager.rules
 6e234cebcdec6d1afbca164ee5c13c96f7132ef31231d5c043cc5750ebe99e362a384d0463874b3c1c30799b433e0d3286add03af13c97fa406b4b5d2b78880c  modemmanager.initd
 f06e9b89acab5b61c5965658d62551b0f168066384674f7c4dd56feb6f811c82c640470e634e32d8c4ef62290588cf974aa5f213e5c67e797a06d33e61fa24ec  0001-intel-XMM7360-fix-big-endian-handling-of-ASN-integer.patch
-28ffd63b66d422e6d1ecadbf226336cff7c6d404299e8f270bac6926abd90c718328cffb84ec05eb358ef6d0a0e68cfdd85be3cf02836e26d1d9743ce47938f2  0002-mtk-legacy-add-ccmni-static-bearer.patch
+9971db830b40a75a9bcf396815d70aedccc7c3adc00be8dad8161da14cea720211f717e62e6e18abdc092236975ce8ae429b9e57a7515ef4cc2604230f3a7adc  0002-mtk-legacy-add-ccmni-static-bearer.patch
+5c59bfbf97008692224768d0bd9f212f3daed9c372c9a102dc0ecd5281e1e5a9f323218f9b02a4d45c2cbb6a797a1cdecc2beee556622e3391616b86fbaf44a2  0003-mtk-voice-match-number.patch
 "
