@@ -3,7 +3,7 @@ Description=Sound Service
 After=sound.target
 
 [Service]
-ExecStart=/usr/bin/pulseaudio --daemonize=no --log-target=journal
+ExecStart=/usr/bin/pulseaudio --daemonize=no --log-target=stderr
 Restart=on-failure
 
 [Install]
