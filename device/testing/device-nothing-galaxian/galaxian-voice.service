@@ -1,0 +1,13 @@
+[Unit]
+Description=Nothing Phone 3a Lite (MT6878) Voice Call Hostless/CCCI Daemon
+After=galaxian-hw.service galaxian-modem.service
+Wants=galaxian-hw.service galaxian-modem.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/galaxian-voice-daemon
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
