@@ -2,7 +2,7 @@
 pkgname=device-nothing-galaxian
 pkgdesc="Nothing Phone (3a) Lite"
 pkgver=1
-pkgrel=5
+pkgrel=6
 url="https://postmarketos.org"
 license="MIT"
 arch="aarch64"
@@ -35,11 +35,18 @@ source="
 	set_bt_addr
 	pulseaudio.service
 	60-galaxian-uaccess.rules
+	78-galaxian-modem.rules
+	90-galaxian-modem.conf
+	ModemManager-galaxian-modem.conf
+	galaxian-modem-daemon.c
+	galaxian-modem-ready
+	galaxian-modem.service
 "
 
 build() {
 	devicepkg_build $startdir $pkgname
 	${CC:-gcc} -O2 -Wall -Wextra "$srcdir/galaxian-voice-daemon.c" -o "$srcdir/galaxian-voice-daemon"
+	${CC:-gcc} -O2 -Wall -Wextra -lpthread "$srcdir/galaxian-modem-daemon.c" -o "$srcdir/galaxian-modem-daemon"
 }
 
 package() {
@@ -72,9 +79,15 @@ package() {
 		"$pkgdir/usr/bin/galaxian-hw-init"
 	install -Dm755 "$srcdir/galaxian-voice-daemon" \
 		"$pkgdir/usr/bin/galaxian-voice-daemon"
+	install -Dm755 "$srcdir/galaxian-modem-daemon" \
+		"$pkgdir/usr/bin/galaxian-modem-daemon"
+	install -Dm755 "$srcdir/galaxian-modem-ready" \
+		"$pkgdir/usr/bin/galaxian-modem-ready"
 	install -Dm755 "$srcdir/set_bt_addr" \
 		"$pkgdir/usr/bin/set_bt_addr"
 	install -Dm644 "$srcdir/60-galaxian-uaccess.rules" "$pkgdir/etc/udev/rules.d/60-galaxian-uaccess.rules"
+	install -Dm644 "$srcdir/78-galaxian-modem.rules" "$pkgdir/etc/udev/rules.d/78-galaxian-modem.rules"
+	install -Dm644 "$srcdir/90-galaxian-modem.conf" "$pkgdir/etc/sysctl.d/90-galaxian-modem.conf"
 	install -d "$pkgdir/usr/share/pixmaps"
 	ln -sf nura-logo.svg "$pkgdir/usr/share/pixmaps/postmarketos-logo.svg"
 }
@@ -90,6 +103,12 @@ systemd() {
 		"$subpkgdir/usr/lib/systemd/system/galaxian-voice.service"
 	ln -sf ../galaxian-voice.service \
 		"$subpkgdir/usr/lib/systemd/system/multi-user.target.wants/galaxian-voice.service"
+	install -Dm644 "$srcdir/galaxian-modem.service" \
+		"$subpkgdir/usr/lib/systemd/system/galaxian-modem.service"
+	ln -sf ../galaxian-modem.service \
+		"$subpkgdir/usr/lib/systemd/system/multi-user.target.wants/galaxian-modem.service"
+	install -Dm644 "$srcdir/ModemManager-galaxian-modem.conf" \
+		"$subpkgdir/etc/systemd/system/ModemManager.service.d/galaxian-modem.conf"
 	install -Dm644 "$srcdir/pulseaudio.service" "$subpkgdir/usr/lib/systemd/user/pulseaudio.service"
 	install -d "$subpkgdir/usr/lib/systemd/user/default.target.wants"
 	ln -sf ../pulseaudio.service "$subpkgdir/usr/lib/systemd/user/default.target.wants/pulseaudio.service"
@@ -126,4 +145,10 @@ c02765f252b4f8d0330e0e64811d3c0e88cc8a875dbbc46f6944d4c02c9a72a180709d772b5e1a7f
 c469d63be6b31df7e5b40a54528780bcce0c25cb7743aa45b70cc746ad6563ce8db09f69bc7598c4c23e7ac7a1cf34f9291c332ed04059935f633fceb05587f3  set_bt_addr
 398d980c19f26783dab94533da8dd87c3cf40a623c65c8f0f7ee619431a41e3d6803ce3cdfb4b24c202df965b7e32aecab81ecb45cdbd919b8047aff2cba3914  pulseaudio.service
 0d9f4943829954266e6e1552394fd41a5d7345c90e7439bcaf75fd66119ebb088d1fe505208fb53f4b158b0ac6656f2a5ab8193a84c3568fb9ddfe339ac4e7c0  60-galaxian-uaccess.rules
+00e080079541167fa60188344ca2dd206c40197ed4cd7483a035ad72cc466ce1e8409c704e3f308e72132570e3637182924acc1ec478b9198b5e39e3a488b833  78-galaxian-modem.rules
+999c888c4177dbe358e2593c4c5377b1272851d1b74938340dbf383074d120b4975b40c479076aa1981a137deaa9dfb3b92a1cf6a5b7dd7facad23aa0591480d  90-galaxian-modem.conf
+4f2932aa1d3e3a32cd1fa4da9fa0a51390e58e71930422259992e4fa0b5219ae0ee7139e3dd6a215e7a27a97733a99d013945dab2b31aaea1c9243c3cc4de805  ModemManager-galaxian-modem.conf
+7286a17b2d4623acc1c472626bb2dd816a38486da8e193e2016f3b91382e434481fa38f5d7f5d99a6d744060e1d106d82043ab3fea754092b71a79cf6a5f2798  galaxian-modem-daemon.c
+4e07951759bfa899a85fade51a8d7e0b0c768a69cc60e7a60fbb3f1ce92cc448516d3380e6021cb9bbe9f371f47a448a550a8ca45248c7bfbb53787b85009df1  galaxian-modem-ready
+87679b42bc37dece9aaca9263f214f4d24d0e8bad9d928b138f7c24819e1c2794ec3a7c475057b9fed59bc3999b9d7861502d55747acecc185202e00763c8498  galaxian-modem.service
 "

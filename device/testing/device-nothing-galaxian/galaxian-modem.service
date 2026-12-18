@@ -5,7 +5,7 @@ Wants=systemd-modules-load.service
 
 [Service]
 Type=simple
-ExecStart=/usr/local/bin/galaxian-modem-daemon --daemon
+ExecStart=/usr/bin/galaxian-modem-daemon --daemon
 Restart=on-failure
 RestartSec=3
 
