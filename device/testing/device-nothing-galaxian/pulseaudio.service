@@ -3,7 +3,7 @@ Description=Sound Service
 After=sound.target
 
 [Service]
-ExecStartPre=/bin/sh -c "for i in $(seq 1 100); do [ -r /dev/snd/controlC0 ] && [ -w /dev/snd/controlC0 ] && exit 0; sleep 0.2; done"
+ExecStartPre=/bin/sh -c "for i in $(seq 1 100); do [ -r /dev/snd/controlC0 ] && [ -w /dev/snd/controlC0 ] && udevadm info /sys/class/sound/card0 2>/dev/null | grep -q SOUND_INITIALIZED=1 && exit 0; sleep 0.2; done"
 ExecStart=/usr/bin/pulseaudio --daemonize=no --log-target=stderr
 Restart=on-failure
 

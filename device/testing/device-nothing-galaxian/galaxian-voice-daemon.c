@@ -232,6 +232,15 @@ int main(void) {
                    read_ctl_bool(ctl_fd, numids[2]);
 
         if (want && !active) {
+            usleep(300000);
+            want = read_ctl_bool(ctl_fd, numids[0]) ||
+                   read_ctl_bool(ctl_fd, numids[1]) ||
+                   read_ctl_bool(ctl_fd, numids[2]);
+            if (!want) {
+                struct snd_ctl_event ev;
+                while (read(ctl_fd, &ev, sizeof(ev)) == sizeof(ev)) {}
+                continue;
+            }
             fprintf(stderr, "voice route ON -> opening Hostless_Speech + ccci_aud\n");
             pfd = open_hostless("/dev/snd/pcmC0D33p", 48000);
             cfd = open_hostless("/dev/snd/pcmC0D33c", 48000);
